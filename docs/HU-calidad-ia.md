@@ -166,8 +166,11 @@ previa del chat** (`RecipeCard` los leía de la receta generada), y con ellos la
 "se ajusta a tu objetivo" (`computeMatch`), que solo existía ahí. Era información que de todos modos
 se perdía al guardar: `page.tsx` nunca enviaba `nutrition` ni `nutriBadges` al `POST`, así que la
 base jamás los guardó. Ahora los macros viven en la receta guardada, calculados a demanda y
-cacheados. El `match` contra el objetivo quedó sin lugar donde mostrarse: si se quiere, va en la
-página de la receta junto a los macros.
+cacheados. El `match` contra el objetivo quedó sin lugar donde mostrarse y **se decidió no
+reconstruirlo**: David, 2026-12-08, *"honestamente hoy era un overkill, no lo estaba viendo al
+final"*. Tampoco era muy honesto: el sello calificaba la receta del modelo con los macros que el
+propio modelo se había inventado. Queda como código muerto (`src/lib/nutrition/match.ts` y el bloque
+de nutrición de `RecipeCard`), a limpiar cuando se toque esa zona.
 
 ### Paso 2 (solo si con lo anterior sigue floja): cambiar de modelo
 
