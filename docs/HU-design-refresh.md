@@ -119,5 +119,19 @@ Dos desviaciones respecto al plan:
 2. **Se corrigió `CollectionSheet`**, que tenía un `md:max-w-lg` — prohibido por la Regla #3 del
    repo (hydration mismatch con Turbopack). Estaba desde antes de este refresh.
 
+### Corrección posterior: botón principal ilegible en oscuro
+
+El barrido que cambiaba `bg-zinc-50` por `bg-surface-2` también pegó dentro de **`dark:bg-zinc-50`**,
+así que la variante `default` del botón quedó `dark:bg-surface-2 dark:text-zinc-900`: fondo oscuro
+con texto oscuro. Afectaba a *todos* los botones primarios de la app en modo oscuro ("Guardar en…",
+"Generar receta", el de enviar ajuste…). Lo reportó David con un screenshot.
+
+Arreglado con tokens `--primary` / `--primary-fg` que se invierten solos por esquema, en vez de
+depender de un par `dark:`: así el fondo y el texto no se pueden desincronizar. Medido en el
+navegador: **14.98:1** en oscuro y lo mismo en claro (AAA pide 7:1).
+
+Lección para el sistema: los pares `bg-X dark:bg-Y` son frágiles ante un reemplazo de texto porque
+la clase clara es substring de la oscura. Donde el color se invierte con el tema, va un token.
+
 Pendiente de revisar en el celular: las pantallas con sesión (Crear, Mis recetas, detalle, Nevera,
 Ajustes) no se pudieron ver desde acá porque el login es con Google.

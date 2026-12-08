@@ -263,7 +263,7 @@ export default function SettingsPage() {
           <div className="flex gap-1 rounded-full bg-surface-2 p-0.5">
             {(["es", "en"] as Lang[]).map((l) => (
               <button key={l} onClick={() => setLang(l)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${lang === l ? "bg-surface text-zinc-900 shadow-sm dark:bg-zinc-600 dark:text-white" : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"}`}>
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${lang === l ? "bg-surface text-foreground shadow-sm" : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"}`}>
                 {l === "es" ? "Español" : "English"}
               </button>
             ))}

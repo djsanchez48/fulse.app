@@ -11,6 +11,8 @@
   --surface-2:  #f4f2ef;  /* rellenos sutiles: chips neutros, tabs, skeletons */
   --line:       #e8e4df;  /* bordes, solo cuando tienen que significar algo */
   --foreground: #1c1a19;
+  --primary:    #1c1a19;  /* boton de accion principal: se invierte en oscuro */
+  --primary-fg: #fdfcfb;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +22,8 @@
     --surface-2:  #232120;
     --line:       #2d2a28;
     --foreground: #edebe9;
+    --primary:    #f0eeec;
+    --primary-fg: #1c1a19;
   }
 }
 
@@ -29,6 +33,8 @@
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
   --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
