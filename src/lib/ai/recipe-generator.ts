@@ -14,7 +14,7 @@ export interface MemoryProfileData {
   badges?: Record<string, { score: number; count: number }>;
 }
 
-function buildMemoryBlock(memoryProfile: MemoryProfileData | undefined, lang: "es" | "en" = "es"): string {
+export function buildMemoryBlock(memoryProfile: MemoryProfileData | undefined, lang: "es" | "en" = "es"): string {
   if (!memoryProfile) return "";
 
   const topIngredients = Object.entries(memoryProfile.ingredients ?? {})
