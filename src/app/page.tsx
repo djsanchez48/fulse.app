@@ -42,6 +42,11 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Id de la receta ya guardada en este hilo del chat. Mientras exista, guardar
+  // actualiza esa receta en vez de crear otra: ajustar es editar. Sin esto, cada
+  // ajuste seguido de Guardar creaba una receta nueva (los dos Beef Borgonon).
+  const [savedRecipeId, setSavedRecipeId] = useState<string | null>(null);
+  const [justUpdated, setJustUpdated] = useState(false);
 
   const loadDrafts = useCallback(async () => {
     const res = await fetch("/api/drafts");
@@ -56,7 +61,8 @@ export default function Home() {
     if (!content && !adjustment.trim()) return;
     setError(""); setLoading(true);
 
-    const newMessages: Message[] = adjustment.trim()
+    const esAjuste = adjustment.trim().length > 0;
+    const newMessages: Message[] = esAjuste
       ? [...messages, { role: "user", content: adjustment.trim() }]
       : [...messages, { role: "user", content }];
 
@@ -69,6 +75,9 @@ export default function Home() {
       if (!res.ok) throw new Error(data.error ?? t("create.error"));
       setRecipe(data); setDraftId(data.draftId); setSource("ai");
       setMessages(newMessages); setAdjustment(""); setPrompt(""); setSaved(false);
+      setJustUpdated(false);
+      // Un ajuste sigue siendo la misma receta; un pedido nuevo desde cero, no.
+      if (!esAjuste) setSavedRecipeId(null);
       if (data.profileHints?.[0]) {
         const hint = data.profileHints[0];
         const evidence = (hint.evidence ?? "").toLowerCase();
@@ -112,6 +121,8 @@ export default function Home() {
         setSource("imported");
         setDraftId(null);
         setSaved(false);
+        setSavedRecipeId(null);
+        setJustUpdated(false);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al importar");
@@ -143,6 +154,8 @@ export default function Home() {
         setSource("imported");
         setDraftId(null);
         setSaved(false);
+        setSavedRecipeId(null);
+        setJustUpdated(false);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al escanear");
@@ -180,19 +193,35 @@ export default function Home() {
     const body: Record<string, unknown> = {
       title: recipe.title, description: recipe.description, steps: recipe.steps,
       prepTimeMinutes: recipe.prepTimeMinutes, cookTimeMinutes: recipe.cookTimeMinutes,
-      servings: recipe.servings, tags: recipe.tags, ingredients, source, collectionIds,
+      servings: recipe.servings, tags: recipe.tags, ingredients, source,
     };
+    // Al actualizar, una lista vacia NO significa "quitale las colecciones": el
+    // sheet siempre abre en blanco. PATCH borra y recrea las colecciones cuando
+    // recibe el campo, asi que vacio se omite para no perder las que ya tiene.
+    if (collectionIds.length > 0 || savedRecipeId === null) body.collectionIds = collectionIds;
     if (draftId) body.draftId = draftId;
-    const res = await fetch("/api/recipes", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
+
+    const actualizando = savedRecipeId !== null;
+    const res = actualizando
+      ? await fetch(`/api/recipes/${savedRecipeId}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        })
+      : await fetch("/api/recipes", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
     if (res.ok) {
       setSaved(true);
+      setJustUpdated(actualizando);
+      if (!actualizando) {
+        const guardada = await res.json().catch(() => null);
+        if (guardada?.id) setSavedRecipeId(guardada.id as string);
+      }
       setDraftId(null);
       loadDrafts();
       if (source === "imported") {
         setImportText("");
         setRecipe(null);
+        setSavedRecipeId(null);
         setParseResult(null);
         setEditing(false);
         setSource("ai");
@@ -336,7 +365,7 @@ export default function Home() {
             </div>
           )}
 
-          {saved && <p className="text-center text-sm text-green-600 dark:text-green-400">{t("create.saved")}</p>}
+          {saved && <p className="text-center text-sm text-green-600 dark:text-green-400">{t(justUpdated ? "create.updated" : "create.saved")}</p>}
 
           {mode === "generate" && !saved && (
             <form onSubmit={handleAdjust} className="flex gap-2">
@@ -358,7 +387,7 @@ export default function Home() {
           <div className="space-y-2">
             {drafts.map((draft) => (
               <DraftCard key={draft.id} draft={draft}
-                onView={(r) => { setRecipe(r); setDraftId(null); setMessages([]); setSaved(true); setError(""); setParseResult(null); }}
+                onView={(r) => { setRecipe(r); setDraftId(null); setMessages([]); setSaved(true); setSavedRecipeId(null); setJustUpdated(false); setError(""); setParseResult(null); }}
                 onSave={(r) => { setRecipe(r); setSource("ai"); setSheetOpen(true); }}
                 onDelete={(id) => setDrafts((p) => p.filter((d) => d.id !== id))} />
             ))}

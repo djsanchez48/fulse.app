@@ -29,6 +29,7 @@ const translations = {
     "create.adjust_placeholder": "Ajústala: ej. sin horno, más picante...",
     "create.recent": "Recientes",
     "create.saved": "¡Receta guardada!",
+    "create.updated": "¡Receta actualizada!",
     "create.error": "Error al generar la receta",
     "create.edit_save": "Guardar cambios",
 
@@ -244,6 +245,7 @@ const translations = {
     "create.adjust_placeholder": "Adjust it: e.g. no oven, spicier...",
     "create.recent": "Recent",
     "create.saved": "Recipe saved!",
+    "create.updated": "Recipe updated!",
     "create.error": "Error generating recipe",
     "create.edit_save": "Save changes",
 

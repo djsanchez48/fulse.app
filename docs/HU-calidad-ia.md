@@ -72,29 +72,75 @@ al modelo *"las mismas claves que la receta que recibes"*: la receta de entrada 
 
 ## Parte B — Las recetas se sienten flojas
 
-### Diagnóstico
+### Diagnóstico corregido (2026-12-08, mirando las recetas reales)
 
-- El modelo es **`deepseek-chat`** (`DEEPSEEK_MODEL` no está en `.env`, así que corre el default).
-- **Una sola llamada hace cuatro trabajos**: la receta, las calorías y macros, los `nutriBadges` y
-  los `profileHints`. Es mucha carga para un turno y diluye lo único que al usuario le importa.
-- El prompt **no pide especificidad**: no pide temperaturas, ni señales de punto ("hasta que los
-  bordes se despeguen"), ni por qué importa un paso. Por eso salen pasos como *"Licúa o mezcla:
-  cottage, huevos, dátiles, sal"*.
-- Tampoco se fija `temperature` acá: corre en 1.0.
+El primer diagnóstico decía que el prompt no pide temperaturas ni señales de punto. **Eso era
+falso y David lo paró a tiempo:** leyendo las 8 recetas guardadas, sí las trae. *"Precalienta la
+airfryer a 190 °C"*, *"hasta que estén tiernos y dorados en los bordes"*, *"dora la carne por
+tandas hasta que tenga costra"*, *"incorpora la pasta de tomate y remueve 2 minutos para que se
+tueste"*, *"vierte el vino y raspa el fondo"*. Hay técnica real. El problema **no es cómo están
+escritas**.
 
-### Decisión: primero lo gratis, después el modelo
+El problema es que **son todas la misma receta**. La evidencia, con 8 recetas en la base:
+
+- **Dos son el mismo Beef Borgoñón** ("Beef Borgoñón versión David" y "Beef Borgoñón en Olla a
+  Presión"). El generador **no sabe qué recetas ya tienes**: no recibe el listado, así que no tiene
+  cómo evitar repetirse.
+- Tres de las seis últimas son la misma forma: **proteína + arroz + vegetal, alta_proteina,
+  post-entreno**. Los tags se repiten en pares (`alta proteína` 2, `post-entreno` 2, `airfryer` 2).
+- Hay **tres capas del perfil empujando el mismo eje**: `goals` (`ganar_musculo`, `mas_proteina`),
+  el `knowledgeProfile` (3.312 caracteres sobre CrossFit, distribución de proteína y comer alrededor
+  del entrenamiento) y el `memoryProfile`. Las tres dicen "proteína, post-entreno". El modelo
+  obedece: siempre entrega lo mismo.
+- El objetivo se **cuela como paso de la receta**: *"Acompaña con arroz o patacón para completar los
+  carbohidratos si lo necesitas"* aparece como paso en **los dos** borgoñones. Eso no es cocinar, es
+  el prompt hablando.
+- El prompt **pide explícitamente que sea ordinario**: termina con *"Usa ingredientes comunes"*.
+- El `memoryProfile` mete ruido, no señal. `buildMemoryBlock` filtra `score > 0 && count >= 2`, y
+  con tan pocas recetas los "ingredientes que más usás" que le pasa al modelo son **ajo y sal**.
+  Además el mismo concepto aparece con dos grafías y signos opuestos (`alta_proteina` score −1 y
+  `alta proteína` score +3). Está desactualizado desde 2026-07-14.
+- Lo único que se le pide como vara de calidad es *"eres un chef experto"*. Nada le pide que el
+  plato valga la pena frente a la versión obvia.
+
+### Decisión: primero lo gratis, y lo gratis es otra cosa de la que creía
 
 **Paso 1 (gratis, sin cambiar de proveedor):**
-- Reescribir el prompt del generador pidiendo lo que distingue una receta buena: temperaturas y
-  tiempos concretos, señales sensoriales de punto, el porqué de los pasos que lo necesitan, y
-  prohibición explícita de relleno ("sazona al gusto" como paso propio).
-- **Sacar la nutrición de la llamada de generación.** Ya existe `POST /api/recipes/[id]/analyze`
-  para eso y hoy está muerto (ver "Deuda conocida"). Una llamada que hace una cosa la hace mejor.
-- `temperature` explícita en generación (~1.0, que es donde está hoy de hecho, pero declarada).
 
-**Paso 2 (solo si con lo anterior sigue floja): cambiar de modelo.** Para una app personal el costo
-por receta es ruido en cualquiera de las opciones. Orden de magnitud con ~2k tokens de entrada y
-~1.5k de salida por receta:
+1. **Pasarle las recetas que ya tienes** (los últimos ~15 títulos) con la instrucción de no volver a
+   proponerlas ni una variante menor de ellas. Esto solo ya mata los borgoñones duplicados.
+2. **Quitar *"usa ingredientes comunes"*.** Pedir ingredientes conseguibles, sí; ordinarios, no.
+3. **Pedir una vara de calidad real:** que el plato tenga *una* idea que lo levante por encima de la
+   versión obvia — una técnica, un contraste de textura, un ingrediente que no se esperaba — y que
+   la diga en la descripción. Una, no cinco: la receta tiene que seguir siendo cocinable un martes.
+4. **Bajarle el volumen al perfil.** Las alergias y el equipo son ley; los objetivos y el
+   `knowledgeProfile` son contexto, no el tema del plato. Y prohibición explícita de convertir el
+   objetivo en un paso.
+5. **Arreglar o apagar el bloque de memoria.** Excluir ingredientes genéricos (sal, ajo, aceite,
+   pimienta, agua), subir el umbral a `count >= 3` y normalizar las grafías de los tags. Si con eso
+   queda vacío, mejor vacío que "usás mucho el ajo".
+6. **Sacar la nutrición de la llamada de generación, y que corra solo a demanda.** Decisión de
+   David: no se calcula para todas las recetas; se calcula cuando lo pide estando en la receta, con
+   un botón. Revive `POST /api/recipes/[id]/analyze`, que existe (85 líneas) y hoy **nadie llama**.
+   Ahorra tokens en las recetas cuyos macros nunca vas a mirar y deja la generación haciendo una
+   sola cosa.
+7. `temperature` declarada en generación (~1.0; generar sí es creativo, acá no hay que bajarla).
+
+### Cómo se mide
+
+Acá no hay diff que valga: "floja" es un juicio de David. Los proxies que sí se cuentan, generando
+varias recetas con el mismo pedido antes y después:
+
+- cuántas repiten un plato que ya está en la base,
+- cuántas son la misma forma "proteína + arroz + vegetal",
+- cuántos pasos son el objetivo disfrazado de paso.
+
+La prueba real es de David: se generan las mismas recetas antes y después y él dice cuál cocinaría.
+
+### Paso 2 (solo si con lo anterior sigue floja): cambiar de modelo
+
+Para una app personal el costo por receta es ruido en cualquiera de las opciones. Orden de magnitud
+con ~2k tokens de entrada y ~1.5k de salida por receta:
 
 | Modelo | Entrada / salida por 1M | ≈ por receta |
 |---|---|---|
@@ -150,6 +196,47 @@ RLS que ya está activo.
 3. **Parte C** — la funcionalidad nueva.
 4. **Parte B paso 2** — cambiar de modelo, solo si después de 1 y 2 las recetas siguen flojas.
 
+## Parte D — Ajustar en el chat una receta guardada la duplica (bug)
+
+### Diagnóstico
+
+Reportado por David el 2026-12-08: *"una edición de una receta abre una nueva"*. Confirmado en el
+código, y es la causa real de los dos Beef Borgoñón en la base (no el generador repitiéndose, como
+decía la primera versión de la Parte B):
+
+- `src/app/page.tsx:71` — al pedir un ajuste en el chat se hace `setSaved(false)`, así que el botón
+  de guardar reaparece.
+- `handleSave` (`src/app/page.tsx:186`) **siempre** hace `POST /api/recipes`, y ese endpoint
+  **siempre** hace `recipe.create` (`route.ts:51`). No acepta un id: el camino "actualizar" no
+  existe en ese flujo.
+- Nada recuerda el id de lo que ya se guardó. El `POST` devuelve la receta con su id (`route.ts:115`)
+  y el cliente lo descarta.
+
+Secuencia que lo produce: generar → Guardar (Receta A) → *"quítale la panceta"* → Guardar →
+**Receta B**.
+
+La edición de una receta ya guardada (el botón desde la receta, Parte A) **no** tiene este problema:
+propone, y aplicar es un `PATCH /api/recipes/[id]` que actualiza en su lugar.
+
+### Decisión (David, 2026-12-08)
+
+**Actualizar siempre en su lugar.** Ajustar en el chat una receta que ya se guardó la sobrescribe,
+igual que el botón de editar. Se descartaron "preguntar cada vez" y "crear una versión ligada":
+ajustar es editar, y tener dos caminos distintos para lo mismo según desde dónde entres es lo que
+causó el bug.
+
+### Implementación
+
+- Recordar en el chat el id que devuelve el `POST` (`savedRecipeId`).
+- `handleSave`: si hay `savedRecipeId`, `PATCH /api/recipes/[id]` — que ya reemplaza ingredientes,
+  pasos y el resto, y ya invalida la nutrición cuando toca. Si no, `POST` como hoy.
+- Olvidar el id cuando empieza algo nuevo: pedido nuevo desde cero, importar texto, OCR, o ver un
+  borrador (un borrador no está guardado).
+- Conservarlo cuando el turno es un **ajuste**: es la misma receta.
+- Mensaje propio al actualizar, con su key de i18n (Regla #1).
+
+---
+
 ## Deuda conocida que toca esto
 
 La nutrición está construida pero **muerta**: ninguna pantalla llama a
@@ -162,3 +249,4 @@ arreglarla ahí y no antes.
 - **Parte A: Implementado ✅** (2026-12-08)
 - Parte B: Pendiente
 - Parte C: Pendiente
+- **Parte D: Implementado ✅** (2026-12-08)
