@@ -23,16 +23,16 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
+      <header className="sticky top-0 z-50 w-full border-b border-line bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-center px-4">
-          <Link href="/" className="flex items-center gap-2 font-bold text-lg">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <span className="text-orange-500 text-xl">🍳</span>
             <span>{t("app.title")}</span>
           </Link>
         </div>
       </header>
 
-      <nav className="fixed bottom-0 z-50 w-full border-t border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+      <nav className="fixed bottom-0 z-50 w-full border-t border-line bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-xl items-center justify-around h-16">
           {navTabs.map((tab) => {
             const isActive = pathname === tab.href;

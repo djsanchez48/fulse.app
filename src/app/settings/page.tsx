@@ -99,15 +99,15 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
       {/* Header */}
-      <div className="mb-6 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+      <div className="mb-6 border-b border-line pb-4">
         <p className="text-center text-xs font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-2">🍳 Fulse</p>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold">{t("settings.title")}</h1>
+            <h1 className="text-title font-bold tracking-tight">{t("settings.title")}</h1>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">Lo que Fulse usa para cocinar a tu medida.</p>
           </div>
           {saved !== "idle" && (
-            <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-opacity ${saved === "saving" ? "border-zinc-300 text-zinc-400 dark:border-zinc-600" : "border-green-300 text-green-600 dark:border-green-800 dark:text-green-400"}`}>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-opacity ${saved ==="saving" ? "border-zinc-300 text-zinc-400 dark:border-zinc-600" : "border-green-300 text-green-600 dark:border-green-800 dark:text-green-400"}`}>
               {saved === "saved" && <Check className="h-3 w-3" />}
               {saved === "saving" ? "Guardando..." : "Guardado"}
             </span>
@@ -126,7 +126,7 @@ export default function SettingsPage() {
             const active = g === mainGoal;
             return (
               <button key={g} onClick={() => setMainGoal(g)}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${active ? "bg-orange-500 text-white" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400"}`}>
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${active ? "bg-orange-500 text-white" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>
                 {info?.label ?? g}
               </button>
             );
@@ -141,7 +141,7 @@ export default function SettingsPage() {
             const active = activeAdjustments.includes(g);
             return (
               <button key={g} onClick={() => toggleAdjustment(g)}
-                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400"}`}>
+                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>
                 {info?.label ?? g}
               </button>
             );
@@ -151,7 +151,7 @@ export default function SettingsPage() {
 
       {/* B — Mi Memoria */}
       <section className="mb-8">
-        <a href="/memoria" className="block rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50/80 to-white p-4 transition-colors hover:from-orange-50 dark:border-orange-900/50 dark:from-orange-950/30 dark:to-zinc-900">
+        <a href="/memoria" className="block rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/80 to-white p-4 transition-colors hover:from-orange-50 dark:border-orange-900/50 dark:from-orange-950/30 dark:to-zinc-900">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-lg">🧠</span>
             <span className="text-sm font-semibold">{t("memory.title")}</span>
@@ -173,7 +173,7 @@ export default function SettingsPage() {
         </p>
 
         {privacyOpen && (
-          <div className="mb-3 rounded-lg bg-zinc-50 p-3 text-xs text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400">
+          <div className="mb-3 rounded-2xl bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">
             {t("settings.body_consent")}
           </div>
         )}
@@ -198,7 +198,7 @@ export default function SettingsPage() {
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{t("settings.body_activity")}</label>
               <select value={profile.activityLevel ?? "moderado"} onChange={(e) => patchAndSave({ activityLevel: e.target.value || null })}
-                className="w-full rounded-[11px] border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+                className="w-full rounded-[11px] border border-line bg-surface px-3 py-2 text-sm">
                 <option value="sedentario">{t("settings.body_activity_sedentario")} — {t("settings.body_activity_hint_sedentario")}</option>
                 <option value="ligero">{t("settings.body_activity_ligero")} — {t("settings.body_activity_hint_ligero")}</option>
                 <option value="moderado">{t("settings.body_activity_moderado")} — {t("settings.body_activity_hint_moderado")}</option>
@@ -216,7 +216,7 @@ export default function SettingsPage() {
                 { value: null, label: t("settings.body_sex_null") },
               ].map((opt) => (
                 <button key={opt.label} onClick={() => patchAndSave({ biologicalSex: opt.value })}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${profile.biologicalSex === opt.value ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400"}`}>
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${profile.biologicalSex === opt.value ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>
                   {opt.label}
                 </button>
               ))}
@@ -241,12 +241,12 @@ export default function SettingsPage() {
             <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settings.servings")}</label>
             <div className="flex items-center gap-3">
               <button onClick={() => patchAndSave({ defaultServings: Math.max(1, profile.defaultServings - 1) })}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800">
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-300 hover:bg-surface-2 dark:border-zinc-600 dark:hover:bg-zinc-800">
                 <Minus className="h-4 w-4" />
               </button>
               <span className="w-8 text-center text-sm font-semibold tabular-nums">{profile.defaultServings}</span>
               <button onClick={() => patchAndSave({ defaultServings: Math.min(12, profile.defaultServings + 1) })}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800">
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-300 hover:bg-surface-2 dark:border-zinc-600 dark:hover:bg-zinc-800">
                 <Plus className="h-4 w-4" />
               </button>
             </div>
@@ -255,22 +255,22 @@ export default function SettingsPage() {
       </section>
 
       {/* E — Cuenta */}
-      <section className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
+      <section className="border-t border-line pt-6">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">Cuenta</p>
 
         <div className="mb-4 flex items-center justify-between">
           <span className="text-sm font-medium">{t("settings.language")}</span>
-          <div className="flex gap-1 rounded-full bg-zinc-100 p-0.5 dark:bg-zinc-800">
+          <div className="flex gap-1 rounded-full bg-surface-2 p-0.5">
             {(["es", "en"] as Lang[]).map((l) => (
               <button key={l} onClick={() => setLang(l)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${lang === l ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-600 dark:text-white" : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"}`}>
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${lang === l ? "bg-surface text-zinc-900 shadow-sm dark:bg-zinc-600 dark:text-white" : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"}`}>
                 {l === "es" ? "Español" : "English"}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mb-4 flex items-center justify-between rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800/50">
+        <div className="mb-4 flex items-center justify-between rounded-2xl bg-surface-2 p-4">
           <div>
             <p className="text-sm font-medium">Plan Free</p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{genLabel}</p>
@@ -279,7 +279,7 @@ export default function SettingsPage() {
         </div>
 
         <Button variant="outline" size="sm" onClick={() => signOut({ callbackUrl: "/acceso" })}
-          className="w-full text-zinc-400 border-zinc-200 dark:border-zinc-700">
+          className="w-full text-zinc-400 border-line">
           <LogOut className="h-4 w-4 mr-1" /> {t("settings.logout")}
         </Button>
       </section>

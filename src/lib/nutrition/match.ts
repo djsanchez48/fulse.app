@@ -104,7 +104,7 @@ export function matchLabel(match: MatchResult): { emoji: string; label: string; 
     case "ideal":
       return { emoji: "✅", label: "Ideal para tu objetivo", className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" };
     case "neutral":
-      return { emoji: "👌", label: "Neutra", className: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400" };
+      return { emoji: "👌", label: "Neutra", className: "bg-surface-2 text-zinc-600 dark:text-zinc-400" };
     case "antojo":
       return { emoji: "🍰", label: "Antojo", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" };
   }

@@ -38,7 +38,7 @@ const EVENT_LABELS: Record<string, string> = {
 function scoreColor(score: number): string {
   if (score >= 6) return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
   if (score > 0) return "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400";
-  if (score >= -3) return "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400";
+  if (score >= -3) return "bg-surface-2 text-zinc-500 dark:text-zinc-400";
   return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
 }
 
@@ -146,7 +146,7 @@ export default function MemoriaPage() {
       <div className="mx-auto max-w-xl px-4 py-6 pb-24">
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />
+            <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface-2" />
           ))}
         </div>
       </div>
@@ -157,11 +157,11 @@ export default function MemoriaPage() {
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
       <div className="flex items-center gap-2 mb-1">
         <Brain className="h-5 w-5 text-orange-500" />
-        <h1 className="text-xl font-bold">{t("memory.title")}</h1>
+        <h1 className="text-title font-bold tracking-tight">{t("memory.title")}</h1>
       </div>
       <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">{t("memory.description")}</p>
 
-      <div className="flex items-center justify-between mb-6 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800/50">
+      <div className="flex items-center justify-between mb-6 rounded-2xl bg-surface-2 p-4">
         <span className="text-sm font-medium">{t("memory.learning_toggle")}</span>
         <button
           onClick={toggleMemory}
@@ -252,7 +252,7 @@ export default function MemoriaPage() {
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-sm font-semibold text-zinc-500 uppercase tracking-wide">Conocimiento contextual</h2>
           {knowledgeSaved !== "idle" && (
-            <span className={`text-xs ${knowledgeSaved === "saving" ? "text-zinc-400" : "text-green-500"}`}>
+            <span className={`text-xs ${knowledgeSaved ==="saving" ? "text-zinc-400" : "text-green-500"}`}>
               {knowledgeSaved === "saving" ? "Guardando..." : "✓ Guardado"}
             </span>
           )}
@@ -265,7 +265,7 @@ export default function MemoriaPage() {
           onChange={(e) => setKnowledge(e.target.value)}
           onBlur={saveKnowledge}
           placeholder="Ej: Hago CrossFit a las 5am, desayuno 7-8am. Días de descanso como algo más ligero. Prefiero recetas rápidas de noche..."
-          className="w-full min-h-48 rounded-xl border border-zinc-200 bg-white p-4 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-800 dark:bg-zinc-900 dark:placeholder:text-zinc-600 font-mono"
+          className="w-full min-h-48 rounded-2xl border border-line bg-white p-4 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-800 dark:placeholder:text-zinc-600 font-mono"
         />
       </section>
 

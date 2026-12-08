@@ -27,7 +27,7 @@ export function DraftCard({ draft, onDelete, onView, onSave }: DraftCardProps) {
           </p>
         </div>
         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button onClick={() => onView(draft.recipeJson)} className="rounded p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800" title={t("draft.view")}><Eye className="h-4 w-4" /></button>
+          <button onClick={() => onView(draft.recipeJson)} className="rounded p-1.5 hover:bg-surface-2" title={t("draft.view")}><Eye className="h-4 w-4" /></button>
           <button onClick={() => onSave(draft.recipeJson)} className="rounded p-1.5 hover:bg-orange-100 dark:hover:bg-orange-900/30" title={t("draft.save")}><Bookmark className="h-4 w-4 text-orange-500" /></button>
           <button onClick={async () => { setDeleting(true); await fetch(`/api/drafts/${draft.id}`, { method: "DELETE" }); onDelete(draft.id); setDeleting(false); }}
             disabled={deleting} className="rounded p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30" title={t("draft.discard")}><Trash2 className="h-4 w-4 text-red-500" /></button>

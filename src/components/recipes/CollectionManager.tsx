@@ -58,13 +58,13 @@ export function CollectionManager() {
     <div className="space-y-4">
       <div className="space-y-2">
         {collections.map((col) => (
-          <div key={col.id} className="flex items-center gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
+          <div key={col.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
             {editingId === col.id ? (
               <>
                 <div className="flex flex-wrap gap-1">
                   {EMOJIS.map((e) => (
                     <button key={e} onClick={() => setEditEmoji(e)}
-                      className={`rounded px-1 text-lg ${editEmoji === e ? "bg-orange-100 ring-1 ring-orange-400" : "hover:bg-zinc-100 dark:hover:bg-zinc-800"}`}>
+                      className={`rounded px-1 text-lg ${editEmoji === e ? "bg-orange-100 ring-1 ring-orange-400" : "hover:bg-surface-2"}`}>
                       {e}
                     </button>
                   ))}
@@ -73,7 +73,7 @@ export function CollectionManager() {
                   onKeyDown={(e) => e.key === "Enter" && saveEdit(col.id)}
                   className="h-8 text-sm" autoFocus />
                 <button onClick={() => saveEdit(col.id)} className="rounded p-1 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/30"><Check className="h-4 w-4" /></button>
-                <button onClick={() => setEditingId(null)} className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
+                <button onClick={() => setEditingId(null)} className="rounded p-1 text-zinc-400 hover:bg-surface-2"><X className="h-4 w-4" /></button>
               </>
             ) : (
               <>
@@ -81,7 +81,7 @@ export function CollectionManager() {
                 <span className="flex-1 text-sm font-medium">{col.name}</span>
                 <span className="text-xs text-zinc-400">{col._count.recipes} recetas</span>
                 <button onClick={() => { setEditingId(col.id); setEditName(col.name); setEditEmoji(col.emoji || "📁"); }}
-                  className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"><Edit2 className="h-4 w-4" /></button>
+                  className="rounded p-1 text-zinc-400 hover:bg-surface-2"><Edit2 className="h-4 w-4" /></button>
                 <button onClick={() => deleteCollection(col.id)}
                   className="rounded p-1 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"><Trash2 className="h-4 w-4" /></button>
               </>
@@ -90,12 +90,12 @@ export function CollectionManager() {
         ))}
       </div>
 
-      <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+      <div className="rounded-lg border border-line p-3">
         <p className="mb-2 text-xs text-zinc-400">Nueva lista</p>
         <div className="flex flex-wrap gap-1 mb-2">
           {EMOJIS.map((e) => (
             <button key={e} onClick={() => setNewEmoji(e)}
-              className={`rounded px-1 text-lg ${newEmoji === e ? "bg-orange-100 ring-1 ring-orange-400" : "hover:bg-zinc-100 dark:hover:bg-zinc-800"}`}>
+              className={`rounded px-1 text-lg ${newEmoji === e ? "bg-orange-100 ring-1 ring-orange-400" : "hover:bg-surface-2"}`}>
               {e}
             </button>
           ))}

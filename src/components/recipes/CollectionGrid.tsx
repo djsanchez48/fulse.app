@@ -25,7 +25,7 @@ export function CollectionDropdown({ activeId, onSelect }: {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+        className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
       >
         <span className="flex items-center gap-2 truncate">
           <span>{active?.emoji || "📋"}</span>
@@ -38,10 +38,10 @@ export function CollectionDropdown({ activeId, onSelect }: {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-lg border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
+          <div className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-y-auto rounded-2xl border border-line bg-surface py-1 shadow-lg">
             <button
               onClick={() => { onSelect(null); setOpen(false); }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-700"
+              className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-surface-2"
             >
               <span>📋</span>
               <span className="font-medium">Todas las recetas</span>
@@ -51,7 +51,7 @@ export function CollectionDropdown({ activeId, onSelect }: {
               <button
                 key={col.id}
                 onClick={() => { onSelect(col.id); setOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-700"
+                className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-surface-2"
               >
                 <span>{col.emoji || "📁"}</span>
                 <span className="font-medium truncate">{col.name}</span>

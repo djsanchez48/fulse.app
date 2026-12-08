@@ -9,6 +9,7 @@ import { DraftCard } from "@/components/recipes/DraftCard";
 import { InlineRecipeEditor } from "@/components/recipes/InlineRecipeEditor";
 import { useI18n } from "@/lib/i18n-context";
 import type { GeneratedRecipe, ParsedRecipeResult } from "@/types/schemas";
+import { Chip } from "@/components/ui/chip";
 
 interface DraftItem {
   id: string; prompt: string; recipeJson: GeneratedRecipe; createdAt: string;
@@ -202,14 +203,13 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
-      <h1 className="mb-1 text-xl font-bold tracking-tight">{t("create.title")}</h1>
+      <h1 className="mb-1 text-title font-bold tracking-tight">{t("create.title")}</h1>
       <p className="mb-5 text-sm text-zinc-500 dark:text-zinc-400">{t("create.subtitle")}</p>
 
-      <div className="mb-4 flex rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
+      <div className="mb-5 flex rounded-full bg-surface-2 p-1">
         <button
           onClick={() => setMode("generate")}
-          className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-            mode === "generate" ? "bg-white text-zinc-900 shadow dark:bg-zinc-700 dark:text-zinc-100" : "text-zinc-500"
+          className={`flex-1 rounded-full px-3 py-2 text-sm font-medium transition-colors ${ mode ==="generate" ? "bg-surface text-foreground shadow-card" : "text-zinc-500"
           }`}
         >
           <Sparkles className="mr-1 inline h-3.5 w-3.5" />
@@ -217,8 +217,7 @@ export default function Home() {
         </button>
         <button
           onClick={() => setMode("import")}
-          className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-            mode === "import" ? "bg-white text-zinc-900 shadow dark:bg-zinc-700 dark:text-zinc-100" : "text-zinc-500"
+          className={`flex-1 rounded-full px-3 py-2 text-sm font-medium transition-colors ${ mode ==="import" ? "bg-surface text-foreground shadow-card" : "text-zinc-500"
           }`}
         >
           <FileText className="mr-1 inline h-3.5 w-3.5" />
@@ -232,7 +231,7 @@ export default function Home() {
             <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); handleGenerate(); } }}
               placeholder={t("create.placeholder")}
-              className="w-full min-h-24 rounded-xl border border-zinc-200 bg-white p-4 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-800 dark:bg-zinc-900 dark:placeholder:text-zinc-600" />
+              className="w-full min-h-28 rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400" />
             <Button type="submit" disabled={loading || !prompt.trim()} className="w-full h-11">
               {loading ? <><Loader2 className="h-4 w-4 animate-spin" />{t("create.generating")}</> : <><Sparkles className="h-4 w-4" />{t("create.generate")}</>}
             </Button>
@@ -243,12 +242,12 @@ export default function Home() {
           <textarea value={importText} onChange={(e) => setImportText(e.target.value)}
             onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); handleImport(e); } }}
             placeholder={t("import.placeholder")}
-            className="w-full min-h-36 rounded-xl border border-zinc-200 bg-white p-4 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-800 dark:bg-zinc-900 dark:placeholder:text-zinc-600" />
+            className="w-full min-h-36 rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400" />
           <div className="flex gap-2">
             <Button type="submit" disabled={loading || !importText.trim()} className="flex-1 h-11">
               {loading ? <><Loader2 className="h-4 w-4 animate-spin" />{t("import.parsing")}</> : <><FileText className="h-4 w-4" />{t("import.parse")}</>}
             </Button>
-            <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white border border-zinc-200 px-4 text-sm font-medium text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
+            <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-zinc-700 shadow-sm hover:bg-surface-2 dark:text-zinc-300">
               {ocrLoading ? <><Loader2 className="h-4 w-4 animate-spin" />{t("import.scanning_photo")}</> : <><Camera className="h-4 w-4" />{t("import.scan_photo")}</>}
               <input type="file" accept="image/*" capture="environment" onChange={handleOCR} className="hidden" />
             </label>
@@ -258,11 +257,11 @@ export default function Home() {
       )}
 
       {error && (
-        <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">{error}</div>
+        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">{error}</div>
       )}
 
       {parseResult && !parseResult.isRecipe && !error && (
-        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
           <p className="text-sm font-medium text-amber-800 dark:text-amber-300">{t("import.not_recipe")}</p>
           {parseResult.warnings.length > 0 && (
             <ul className="mt-2 space-y-1 text-xs text-amber-700 dark:text-amber-400">
@@ -278,7 +277,7 @@ export default function Home() {
       {recipe && (
         <div className="mb-6 space-y-4">
           {parseResult?.warnings && parseResult.warnings.length > 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <ul className="space-y-0.5">
                 {parseResult.warnings.map((w, i) => <li key={i}>{w}</li>)}
@@ -287,7 +286,7 @@ export default function Home() {
           )}
 
           {parseResult?.confidence === "low" && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
+            <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               {t("import.confidence_low")}
             </div>
@@ -295,12 +294,12 @@ export default function Home() {
 
           {source === "imported" && (
             <div className="flex items-center gap-2">
-              <span className="inline-block rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
+              <Chip variant="status">
                 {t("import.badge")}
-              </span>
+              </Chip>
               <button
                 onClick={() => setEditing(!editing)}
-                className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
+                className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-line dark:text-zinc-300"
               >
                 {editing ? "Cancelar" : t("import.edit")}
               </button>
@@ -319,7 +318,7 @@ export default function Home() {
           )}
 
           {profileHint && (
-            <div className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm dark:bg-blue-900/20">
+            <div className="flex items-center gap-2 rounded-2xl bg-blue-50 px-3 py-2.5 text-sm dark:bg-blue-900/20">
               <span className="text-blue-700 dark:text-blue-300">
                 {profileHint.type === "possible_allergy"
                   ? `Eso suena a alergia — ¿la agrego a tu perfil para nunca incluir "${profileHint.value}"?`
@@ -344,7 +343,7 @@ export default function Home() {
               <input type="text" value={adjustment} onChange={(e) => setAdjustment(e.target.value)}
                 onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); handleAdjust(e); } }}
                 placeholder={t("create.adjust_placeholder")}
-                className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-800 dark:bg-zinc-900 dark:placeholder:text-zinc-600" />
+                className="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400" />
               <Button type="submit" size="sm" disabled={loading || !adjustment.trim()} className="shrink-0">
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4" />}
               </Button>
@@ -354,8 +353,8 @@ export default function Home() {
       )}
 
       {drafts.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-base font-semibold">{t("create.recent")}</h2>
+        <section className="mt-8">
+          <h2 className="mb-3 text-base font-semibold tracking-tight">{t("create.recent")}</h2>
           <div className="space-y-2">
             {drafts.map((draft) => (
               <DraftCard key={draft.id} draft={draft}

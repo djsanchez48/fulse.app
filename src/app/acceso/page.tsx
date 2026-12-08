@@ -28,7 +28,7 @@ function AccesoForm() {
     <div className="w-full max-w-sm">
       <div className="mb-8 text-center">
         <span className="text-4xl">🍳</span>
-        <h1 className="mt-3 text-xl font-bold">Fulse</h1>
+        <h1 className="mt-3 text-title font-bold tracking-tight">Fulse</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("acceso.subtitle")}</p>
       </div>
 

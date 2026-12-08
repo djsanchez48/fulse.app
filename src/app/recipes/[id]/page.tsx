@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n-context";
 import { formatScaledQuantity } from "@/lib/recipes/share";
 import type { RecipeDiff, RecipeComparable } from "@/lib/recipes/diff";
 import type { GeneratedRecipe } from "@/types/schemas";
+import { Chip } from "@/components/ui/chip";
 
 interface IngredientDetail {
   ingredientId: string; quantity: number | null; unit: string | null;
@@ -262,7 +263,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
     setCooking(false);
   }
 
-  if (loading) return <div className="mx-auto max-w-xl px-4 py-6 pb-24"><div className="space-y-3">{[1, 2, 3, 4].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />)}</div></div>;
+  if (loading) return <div className="mx-auto max-w-xl px-4 py-6 pb-24"><div className="space-y-3">{[1, 2, 3, 4].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-surface-2" />)}</div></div>;
   if (!recipe) return <div className="mx-auto max-w-xl px-4 py-6 pb-24 text-center"><p className="text-zinc-500">{t("detail.not_found")}</p></div>;
 
   const totalTime = (recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0);
@@ -277,7 +278,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
           t={t}
         />
         {/* Ajuste con IA: segunda forma de editar, misma puerta de entrada. */}
-        <div className="mt-4 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="mt-4 rounded-2xl border border-line p-3">
           <div className="mb-2 flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-orange-500" />
             <span className="text-sm font-medium">{t("ai_edit.title")}</span>
@@ -303,7 +304,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
           {aiDiff && (
             <div className="space-y-3 text-xs">
               {aiCompartida && (
-                <p className="rounded-lg bg-orange-50 p-2 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400">
+                <p className="rounded-2xl bg-orange-50 p-2.5 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400">
                   {t("ai_edit.shared_warning")}
                 </p>
               )}
@@ -369,20 +370,20 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
-      <h1 className="text-xl font-bold leading-tight">{recipe.title}</h1>
+      <h1 className="text-title font-bold leading-tight tracking-tight">{recipe.title}</h1>
       {recipe.description && <p className="mt-1 text-zinc-500 dark:text-zinc-400">{recipe.description}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {recipe.tags?.map((tag) => <span key={tag} className="rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">{tag}</span>)}
-        {totalTime > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800"><Clock className="h-3 w-3" /> {totalTime} {t("card.minutes")}</span>}
+        {recipe.tags?.map((tag) => <Chip key={tag} variant="accent">{tag}</Chip>)}
+        {totalTime > 0 && <Chip variant="neutral"><Clock className="h-3 w-3" /> {totalTime} {t("card.minutes")}</Chip>}
         {recipe.collections.map((rc) => <span key={rc.collection.id} className="text-xs text-zinc-400 dark:text-zinc-500">{rc.collection.emoji} {rc.collection.name}</span>)}
       </div>
 
       {recipe.servings && (
         <>
           <div className="mt-6 flex items-center justify-center gap-4">
-            <button onClick={() => setServings((s) => Math.max(1, s - 1))} disabled={servings <= 1} className="rounded-full border border-zinc-300 p-2 disabled:opacity-30 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"><Minus className="h-4 w-4" /></button>
+            <button onClick={() => setServings((s) => Math.max(1, s - 1))} disabled={servings <= 1} className="rounded-full border border-zinc-300 p-2 disabled:opacity-30 hover:bg-surface-2 dark:border-zinc-600 dark:hover:bg-zinc-800"><Minus className="h-4 w-4" /></button>
             <span className="text-lg font-semibold tabular-nums">{servings} {servings === 1 ? t("detail.portion") : t("detail.portions")}</span>
-            <button onClick={() => setServings((s) => s + 1)} className="rounded-full border border-zinc-300 p-2 hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"><Plus className="h-4 w-4" /></button>
+            <button onClick={() => setServings((s) => s + 1)} className="rounded-full border border-zinc-300 p-2 hover:bg-surface-2 dark:border-zinc-600 dark:hover:bg-zinc-800"><Plus className="h-4 w-4" /></button>
           </div>
           <div className="mt-4 flex justify-center">
             <Button variant="outline" size="sm" onClick={handleCook} disabled={cooking} className="gap-1.5">
@@ -443,7 +444,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
 
       {/* Confirmacion la primera vez: compartir esta receta la hace publica. */}
       {confirmShare && (
-        <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-950/20">
+        <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-950/20">
           <p className="text-sm font-medium">{t("share.confirm_title")}</p>
           <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t("share.confirm_body")}</p>
           <div className="mt-3 flex gap-2">
@@ -460,7 +461,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
       {/* Link activo: verlo, copiarlo y poder revocarlo. Sin esto, revocar seria
           una funcion que existe pero no se puede usar. */}
       {shareUrlState && !confirmShare && (
-        <div className="mt-4 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="mt-4 rounded-2xl border border-line p-3">
           <div className="flex items-center gap-2">
             <LinkIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             <span className="truncate text-xs text-zinc-500 dark:text-zinc-400">{shareUrlState}</span>

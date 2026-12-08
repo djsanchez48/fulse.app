@@ -80,7 +80,7 @@ export default function BienvenidaPage() {
     <div className="mx-auto max-w-xl px-4 py-10 pb-24">
       <div className="mb-8 text-center">
         <span className="text-5xl">🍳</span>
-        <h1 className="mt-4 text-xl font-bold">Hagamos recetas para ti</h1>
+        <h1 className="mt-4 text-title font-bold tracking-tight">Hagamos recetas para ti</h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
           20 segundos y empezamos a cocinar. Todo es opcional.
         </p>
@@ -97,10 +97,9 @@ export default function BienvenidaPage() {
               : selectedRestrictions.includes(chip.value);
             return (
               <button key={chip.value} onClick={() => toggleChip(chip)}
-                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-                  active
+                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${ active
                     ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400"
+                    : "bg-surface-2 text-zinc-600 hover:bg-line dark:text-zinc-400"
                 }`}>
                 {chip.label}
               </button>
@@ -139,10 +138,9 @@ export default function BienvenidaPage() {
             const active = selectedGoals.includes(g.id);
             return (
               <button key={g.id} onClick={() => toggleGoal(g.id)}
-                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-                  active
+                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${ active
                     ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400"
+                    : "bg-surface-2 text-zinc-600 hover:bg-line dark:text-zinc-400"
                 }`}>
                 {g.emoji} {g.label}
               </button>

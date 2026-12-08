@@ -151,12 +151,12 @@ export default function PantryPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
-      <h1 className="mb-1 text-xl font-bold tracking-tight">{t("pantry.title")}</h1>
+      <h1 className="mb-1 text-title font-bold tracking-tight">{t("pantry.title")}</h1>
       <p className="mb-5 text-sm text-zinc-500 dark:text-zinc-400">{t("pantry.subtitle")}</p>
 
       <div className="mb-6">
         {!images.length ? (
-          <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-zinc-300 p-10 hover:border-orange-300 dark:border-zinc-700 dark:hover:border-orange-600">
+          <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-zinc-300 p-10 hover:border-orange-300 dark:hover:border-orange-600">
             <Camera className="h-10 w-10 text-zinc-400" />
             <span className="text-sm text-zinc-500 dark:text-zinc-400">{t("pantry.upload_hint")}</span>
             <span className="text-xs text-zinc-400">HEIC, JPEG, PNG — hasta 5 fotos</span>
@@ -166,7 +166,7 @@ export default function PantryPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2">
               {images.map((img, i) => (
-                <div key={i} className="relative rounded-lg overflow-hidden">
+                <div key={i} className="relative rounded-2xl overflow-hidden">
                   <img src={img} alt={`Foto ${i + 1}`} className="w-full h-32 object-cover" />
                   {images.length > 1 && (
                     <button
@@ -229,7 +229,7 @@ export default function PantryPage() {
         )}
       </div>
 
-      {error && <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">{error}</div>}
+      {error && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">{error}</div>}
 
       {recipe && (
         <div className="space-y-4">

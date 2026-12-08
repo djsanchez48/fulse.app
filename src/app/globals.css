@@ -1,38 +1,56 @@
 @import "tailwindcss";
 
+/*
+ * Paleta cálida, no blanco puro. Una app de cocina pintada con #ffffff y zinc
+ * se lee como un panel de administración; el calor lo da el fondo, no un
+ * acento suelto. Ver docs/HU-design-refresh.md.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fdfcfb;  /* fondo de la app */
+  --surface:    #ffffff;  /* cards y bloques, un paso por encima del fondo */
+  --surface-2:  #f4f2ef;  /* rellenos sutiles: chips neutros, tabs, skeletons */
+  --line:       #e8e4df;  /* bordes, solo cuando tienen que significar algo */
+  --foreground: #1c1a19;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111010;
+    --surface:    #1a1918;
+    --surface-2:  #232120;
+    --line:       #2d2a28;
+    --foreground: #edebe9;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* Typography scale — see docs/design-system.md */
-  --text-title:   1.25rem;   /* 20px — page titles */
-  --text-title--line-height: 1.75rem;
+  /* Typography scale — see docs/HU-design-system.md */
+  --text-title:   1.75rem;   /* 28px — títulos de página */
+  --text-title--line-height: 2rem;
   --text-heading: 1rem;      /* 16px — section headers, card titles */
   --text-heading--line-height: 1.5rem;
   --text-body:    0.875rem;  /* 14px — general text, labels, chips */
   --text-body--line-height: 1.25rem;
   --text-caption: 0.75rem;   /* 12px — badges, metadata, hints */
   --text-caption--line-height: 1rem;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Profundidad: muy suave. La card se separa del fondo por contraste. */
+  --shadow-card: 0 1px 2px rgb(28 26 25 / 0.04), 0 1px 3px rgb(28 26 25 / 0.06);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* Geist se cargaba en layout.tsx y nunca se aplicaba: Arial lo pisaba acá. */
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
 
 /* Prevent iOS auto-zoom on input focus: font-size must be >= 16px */

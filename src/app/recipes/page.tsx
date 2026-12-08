@@ -61,7 +61,7 @@ export default function RecipesPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
-      <h1 className="mb-4 text-xl font-bold">{t("recipes.title")}</h1>
+      <h1 className="mb-5 text-title font-bold tracking-tight">{t("recipes.title")}</h1>
       <div className="mb-4 space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
@@ -86,12 +86,12 @@ export default function RecipesPage() {
 
         <div className="flex gap-2">
           {TIME_FILTERS.map((tf) => (
-            <button key={tf.value} onClick={() => setTimeFilter(timeFilter === tf.value ? null : tf.value)} className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${timeFilter === tf.value ? "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300" : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400"}`}>{tf.label}</button>
+            <button key={tf.value} onClick={() => setTimeFilter(timeFilter === tf.value ? null : tf.value)} className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${timeFilter === tf.value ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>{tf.label}</button>
           ))}
         </div>
       </div>
       {loading ? (
-        <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />)}</div>
+        <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-surface-2" />)}</div>
       ) : recipes.length === 0 ? (
         <div className="py-12 text-center">
           <p className="mb-2 text-zinc-500 dark:text-zinc-400">{search || activeCollection || timeFilter ? t("recipes.empty_with_filters") : t("recipes.empty_no_filters")}</p>

@@ -57,15 +57,15 @@ export function CollectionSheet({ open, onClose, selected, onSave }: CollectionS
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full max-w-md md:max-w-lg rounded-t-2xl bg-white p-6 pb-8 shadow-xl dark:bg-zinc-900">
+      <div className="relative w-full max-w-md rounded-t-2xl bg-surface p-6 pb-8 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold">{t("sheet.title")}</h3>
-          <button onClick={onClose} className="rounded-full p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} className="rounded-full p-1 hover:bg-surface-2"><X className="h-5 w-5" /></button>
         </div>
         <div className="mb-4 space-y-1 max-h-60 overflow-y-auto">
           {collections.map((col) => (
             <button key={col.id} onClick={() => toggle(col.id)}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800">
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface-2">
               <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${selectedIds.includes(col.id) ? "border-orange-500 bg-orange-500 text-white" : "border-zinc-300 dark:border-zinc-600"}`}>
                 {selectedIds.includes(col.id) && <Check className="h-3 w-3" />}
               </div>

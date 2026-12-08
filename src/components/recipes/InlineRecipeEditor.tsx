@@ -39,7 +39,7 @@ export function InlineRecipeEditor({ recipe, onSave, onCancel, t }: InlineRecipe
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-orange-200 bg-white p-4 dark:border-orange-800 dark:bg-zinc-900">
+    <div className="space-y-4 rounded-2xl bg-surface ring-1 ring-orange-200 dark:ring-orange-500/25 p-4 dark:border-orange-800">
       <div>
         <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{t("edit.title_label")}</label>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -69,13 +69,13 @@ export function InlineRecipeEditor({ recipe, onSave, onCancel, t }: InlineRecipe
       <div>
         <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{t("edit.ingredients_label")}</label>
         <textarea value={ingredientsText} onChange={(e) => setIngredientsText(e.target.value)}
-          className="w-full min-h-24 rounded-lg border border-zinc-200 bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-700 dark:bg-zinc-800"
+          className="w-full min-h-24 rounded-2xl border border-line bg-surface p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
           placeholder="200 g de pasta&#10;3 cucharadas de pesto&#10;sal — al gusto" />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{t("edit.steps_label")}</label>
         <textarea value={stepsText} onChange={(e) => setStepsText(e.target.value)}
-          className="w-full min-h-24 rounded-lg border border-zinc-200 bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 dark:border-zinc-700 dark:bg-zinc-800"
+          className="w-full min-h-24 rounded-2xl border border-line bg-surface p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
           placeholder={t("edit.step_placeholder")} />
       </div>
       <div className="flex gap-2">

@@ -1,4 +1,4 @@
-const CACHE_NAME = "fulse-v3";
+const CACHE_NAME = "fulse-v4";
 
 const PRECACHE_URLS = [
   "/",
