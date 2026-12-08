@@ -26,6 +26,9 @@ interface RecipeDetail {
   collections: { collection: { id: string; name: string; emoji: string | null } }[];
   cookedCount: number; lastCookedAt: string | null;
   shareToken: string | null;
+  caloriesPerServing: number | null; proteinG: number | null;
+  carbsG: number | null; fatG: number | null;
+  nutriBadges: string[]; nutriAnalyzedAt: string | null;
 }
 
 export default function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -53,6 +56,8 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
   const [aiDiff, setAiDiff] = useState<RecipeDiff | null>(null);
   const [aiPropuesta, setAiPropuesta] = useState<RecipeComparable | null>(null);
   const [aiCompartida, setAiCompartida] = useState(false);
+  const [nutriLoading, setNutriLoading] = useState(false);
+  const [nutriError, setNutriError] = useState(false);
 
   useEffect(() => {
     fetch(`/api/recipes/${id}`).then((r) => r.json()).then((data) => {
@@ -263,6 +268,40 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
     setCooking(false);
   }
 
+  /**
+   * La nutricion se calcula SOLO cuando el usuario la pide, no al generar la
+   * receta: decision de David, para no gastar tokens en los macros de recetas
+   * que nunca va a mirar. La ruta /analyze cachea con nutriAnalyzedAt, asi que
+   * volver a entrar no vuelve a cobrar.
+   */
+  async function handleAnalyze(force = false) {
+    if (!recipe) return;
+    setNutriLoading(true);
+    setNutriError(false);
+    try {
+      const res = await fetch(`/api/recipes/${recipe.id}/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force }),
+      });
+      if (!res.ok) throw new Error("analyze");
+      const d = await res.json();
+      setRecipe((r) => r && ({
+        ...r,
+        caloriesPerServing: d.caloriesPerServing ?? null,
+        proteinG: d.proteinG ?? null,
+        carbsG: d.carbsG ?? null,
+        fatG: d.fatG ?? null,
+        nutriBadges: d.nutriBadges ?? [],
+        nutriAnalyzedAt: new Date().toISOString(),
+      }));
+    } catch {
+      setNutriError(true);
+    } finally {
+      setNutriLoading(false);
+    }
+  }
+
   if (loading) return <div className="mx-auto max-w-xl px-4 py-6 pb-24"><div className="space-y-3">{[1, 2, 3, 4].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-surface-2" />)}</div></div>;
   if (!recipe) return <div className="mx-auto max-w-xl px-4 py-6 pb-24 text-center"><p className="text-zinc-500">{t("detail.not_found")}</p></div>;
 
@@ -424,6 +463,34 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
             </li>
           ))}
         </ol>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="mb-3 text-base font-semibold">{t("nutrition.title")}</h2>
+        {recipe.nutriAnalyzedAt && recipe.caloriesPerServing !== null ? (
+          <div className="rounded-2xl bg-surface p-5 shadow-card">
+            <dl className="space-y-1.5 text-sm">
+              <div className="flex justify-between"><dt>🔥 {t("nutrition.calories")}</dt><dd className="font-medium tabular-nums">{recipe.caloriesPerServing} kcal</dd></div>
+              <div className="flex justify-between"><dt>🥩 {t("nutrition.protein")}</dt><dd className="font-medium tabular-nums">{recipe.proteinG} g</dd></div>
+              <div className="flex justify-between"><dt>🍞 {t("nutrition.carbs")}</dt><dd className="font-medium tabular-nums">{recipe.carbsG} g</dd></div>
+              <div className="flex justify-between"><dt>🥑 {t("nutrition.fat")}</dt><dd className="font-medium tabular-nums">{recipe.fatG} g</dd></div>
+            </dl>
+            {recipe.nutriBadges.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {recipe.nutriBadges.map((b) => <Chip key={b} variant="neutral">{b.replace(/_/g, " ")}</Chip>)}
+              </div>
+            )}
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{t("nutrition.disclaimer")}</p>
+            <Button variant="ghost" size="sm" onClick={() => handleAnalyze(true)} disabled={nutriLoading} className="mt-2">
+              {nutriLoading ? t("nutrition.calculating") : t("nutrition.recalculate")}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => handleAnalyze(false)} disabled={nutriLoading}>
+            {nutriLoading ? t("nutrition.calculating") : t("nutrition.calculate")}
+          </Button>
+        )}
+        {nutriError && <p className="mt-2 text-xs text-red-500">{t("nutrition.error")}</p>}
       </div>
 
       <div className="mt-8 flex gap-3">

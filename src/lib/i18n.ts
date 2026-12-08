@@ -199,6 +199,11 @@ export const translations = {
     "import.edit": "Editar",
 
     "nutrition.view": "Ver detalle nutricional",
+    "nutrition.title": "Nutrición por porción",
+    "nutrition.calculate": "Calcular nutrición",
+    "nutrition.calculating": "Calculando…",
+    "nutrition.recalculate": "Recalcular",
+    "nutrition.error": "No se pudo calcular la nutrición",
     "nutrition.calories": "Calorías",
     "nutrition.protein": "Proteína",
     "nutrition.carbs": "Carbohidratos",
@@ -215,7 +220,7 @@ export const translations = {
     "goals.mas_vegetales": "Más vegetales",
     "goals.economico": "Comer económico",
 
-    "ai.system_prompt": "Eres un chef experto. Genera UNA receta basada en la conversación con el usuario.\nSi el usuario pide ajustes a una receta anterior, devuelve la receta COMPLETA corregida.\n\nPerfil del usuario (respétalo SIEMPRE, sin que lo repita):\n- Alergias: {allergies} — NUNCA incluir estos ingredientes\n- Restricciones: {restrictions}\n- No le gusta: {dislikedIngredients} — evitarlos\n- Le encanta: {lovedIngredients} — favorecerlos cuando tenga sentido\n- Equipo disponible: {equipment} — solo proponer técnicas posibles con este equipo\n- Porciones por defecto si no especifica: {defaultServings}\n\nResponde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta, sin texto adicional:\n{{\n  \"title\": \"string\",\n  \"description\": \"string breve y apetitosa (1-2 frases)\",\n  \"prepTimeMinutes\": number,\n  \"cookTimeMinutes\": number,\n  \"servings\": number,\n  \"tags\": [\"string\"],\n  \"ingredients\": [\n    {{\n      \"name\": \"string en minúsculas y singular\",\n      \"quantity\": number | null,\n      \"unit\": \"string o null\",\n      \"quantityText\": \"string o null\",\n      \"note\": \"string o null\"\n    }}\n  ],\n  \"steps\": [\"string\"]\n}}\nUsa ingredientes comunes y unidades métricas o caseras.",
+    "ai.system_prompt": "Eres un chef experto. Genera UNA receta basada en la conversación con el usuario.\nSi el usuario pide ajustes a una receta anterior, devuelve la receta COMPLETA corregida.\n\nPerfil del usuario (respétalo SIEMPRE, sin que lo repita):\n- Alergias: {allergies} — NUNCA incluir estos ingredientes\n- Restricciones: {restrictions}\n- No le gusta: {dislikedIngredients} — evitarlos\n- Le encanta: {lovedIngredients} — favorecerlos cuando tenga sentido\n- Equipo disponible: {equipment} — solo proponer técnicas posibles con este equipo\n- Porciones por defecto si no especifica: {defaultServings}\n\nResponde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta, sin texto adicional:\n{{\n  \"title\": \"string\",\n  \"description\": \"string breve y apetitosa (1-2 frases)\",\n  \"prepTimeMinutes\": number,\n  \"cookTimeMinutes\": number,\n  \"servings\": number,\n  \"tags\": [\"string\"],\n  \"ingredients\": [\n    {{\n      \"name\": \"string en minúsculas y singular\",\n      \"quantity\": number | null,\n      \"unit\": \"string o null\",\n      \"quantityText\": \"string o null\",\n      \"note\": \"string o null\"\n    }}\n  ],\n  \"steps\": [\"string\"]\n}}\nUsa ingredientes que se consigan en un supermercado normal, y unidades métricas o caseras.\n\nUna receta tuya tiene que valer la pena frente a la versión obvia del mismo plato. Dale UNA idea que la levante: una técnica que cambie el resultado, un contraste de textura, un ingrediente que no se esperaba ahí, un orden distinto. UNA, no cinco: tiene que seguir siendo cocinable un martes por la noche. Dila en la descripción, en lenguaje de cocina, sin presumir.\n\nNo repitas el mismo molde en cada receta. Si todo lo que propones termina siendo proteína + arroz + vegetal, estás fallando.",
   },
 
   en: {
@@ -415,6 +420,11 @@ export const translations = {
     "import.edit": "Edit",
 
     "nutrition.view": "View nutrition details",
+    "nutrition.title": "Nutrition per serving",
+    "nutrition.calculate": "Calculate nutrition",
+    "nutrition.calculating": "Calculating…",
+    "nutrition.recalculate": "Recalculate",
+    "nutrition.error": "Couldn't calculate nutrition",
     "nutrition.calories": "Calories",
     "nutrition.protein": "Protein",
     "nutrition.carbs": "Carbs",
@@ -461,7 +471,11 @@ Respond ONLY with a valid JSON object with this exact structure, no additional t
   ],
   "steps": ["string"]
 }}
-Use common ingredients and metric or home cooking units.`,
+Use ingredients available at a normal supermarket, and metric or home cooking units.
+
+A recipe of yours has to be worth it compared to the obvious version of the same dish. Give it ONE idea that lifts it: a technique that changes the result, a texture contrast, an ingredient nobody expected there, a different order. ONE, not five: it still has to be cookable on a Tuesday night. Say it in the description, in cooking language, without showing off.
+
+Don't repeat the same mold in every recipe. If everything you propose ends up being protein + rice + vegetable, you are failing.`,
   },
 } as const;
 

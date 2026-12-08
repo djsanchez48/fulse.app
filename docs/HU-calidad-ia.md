@@ -137,6 +137,38 @@ varias recetas con el mismo pedido antes y después:
 
 La prueba real es de David: se generan las mismas recetas antes y después y él dice cuál cocinaría.
 
+### Resultado medido (2026-12-08, paso 1 implementado)
+
+Generando con el prompt nuevo, pedidos deliberadamente vagos:
+
+| Proxy | Antes (6 recetas en la base) | Después (2 recetas nuevas) |
+|---|---|---|
+| Forma "proteína + arroz + vegetal" | 3 de 6 | **0 de 2** |
+| El objetivo colado como paso de cocina | 2 de 6 | **0 de 2** |
+| Idea explícita que levanta el plato, dicha en la descripción | 0 de 6 | **2 de 2** |
+| Nutrición dentro de la llamada de generación | sí | **no** |
+
+Lo que salió: *"Pollo crujiente en airfryer con salsa de limón y parmesano"* — secar la piel para que
+quede quebradiza y una salsa fría de yogur encima, con el contraste dicho en la descripción y el
+porqué dentro del paso (*"cuanto más seca esté, más crujiente quedará"*). Y *"Lomo de cerdo a la
+sartén de hierro con manzana caramelizada"* — cerdo, que **no había aparecido nunca** en las 8
+recetas anteriores, con las manzanas caramelizadas en la misma grasa y temperatura interna
+(62-63 °C). Ninguna de las dos lleva arroz. Los tags dejaron de ser `alta_proteina` + `post-entreno`
+mecánicos y pasaron a `finde`, `dulce-salado`, `pocos ingredientes`.
+
+Dos recetas es muestra chica y hay que decirlo. Pero el cambio es visible en el eje exacto de la
+queja: dejaron de ser la misma receta.
+
+### Consecuencia a tener en cuenta
+
+Sacar la nutrición de la generación **apaga el bloque de macros y los `nutriBadges` en la vista
+previa del chat** (`RecipeCard` los leía de la receta generada), y con ellos la etiqueta de
+"se ajusta a tu objetivo" (`computeMatch`), que solo existía ahí. Era información que de todos modos
+se perdía al guardar: `page.tsx` nunca enviaba `nutrition` ni `nutriBadges` al `POST`, así que la
+base jamás los guardó. Ahora los macros viven en la receta guardada, calculados a demanda y
+cacheados. El `match` contra el objetivo quedó sin lugar donde mostrarse: si se quiere, va en la
+página de la receta junto a los macros.
+
 ### Paso 2 (solo si con lo anterior sigue floja): cambiar de modelo
 
 Para una app personal el costo por receta es ruido en cualquiera de las opciones. Orden de magnitud
@@ -247,6 +279,6 @@ arreglarla ahí y no antes.
 ## Estado
 
 - **Parte A: Implementado ✅** (2026-12-08)
-- Parte B: Pendiente
+- **Parte B paso 1: Implementado ✅** (2026-12-08) — paso 2 (cambiar de modelo) sin empezar, a la espera del juicio de David cocinando
 - Parte C: Pendiente
 - **Parte D: Implementado ✅** (2026-12-08)

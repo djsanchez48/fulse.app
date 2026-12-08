@@ -8,6 +8,16 @@ const deepseek = new OpenAI({
   baseURL: process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com/v1",
 });
 
+/**
+ * Ingredientes que aparecen en casi cualquier receta: como "ingredientes que
+ * mas usas" no dicen nada del gusto del usuario y estrechan la variedad.
+ */
+const INGREDIENTES_GENERICOS = new Set([
+  "sal", "pimienta", "pimienta negra", "agua", "aceite", "aceite de oliva",
+  "aceite de cocina", "ajo", "azúcar", "azucar", "harina", "mantequilla",
+  "cebolla", "limón", "limon", "vinagre",
+]);
+
 export interface MemoryProfileData {
   ingredients?: Record<string, { score: number; count: number }>;
   tags?: Record<string, { score: number; count: number }>;
@@ -17,8 +27,12 @@ export interface MemoryProfileData {
 export function buildMemoryBlock(memoryProfile: MemoryProfileData | undefined, lang: "es" | "en" = "es"): string {
   if (!memoryProfile) return "";
 
+  // Sal, ajo y aceite estan en todo: decirle al modelo "usas mucho el ajo" no es
+  // una senal, es ruido. Y con count >= 2 bastaban dos recetas para que un
+  // ingrediente generico se volviera tu firma.
   const topIngredients = Object.entries(memoryProfile.ingredients ?? {})
-    .filter(([, d]) => d.score > 0 && d.count >= 2)
+    .filter(([nombre]) => !INGREDIENTES_GENERICOS.has(nombre.trim().toLowerCase()))
+    .filter(([, d]) => d.score > 0 && d.count >= 3)
     .sort((a, b) => b[1].score - a[1].score)
     .slice(0, 5)
     .map(([name, d]) => `${name} (${d.count} recetas)`);
@@ -27,7 +41,7 @@ export function buildMemoryBlock(memoryProfile: MemoryProfileData | undefined, l
     ...Object.entries(memoryProfile.tags ?? {}),
     ...Object.entries(memoryProfile.badges ?? {}),
   ]
-    .filter(([, d]) => d.score > 0 && d.count >= 2)
+    .filter(([, d]) => d.score > 0 && d.count >= 3)
     .sort((a, b) => b[1].score - a[1].score)
     .slice(0, 3)
     .map(([name]) => name);
@@ -87,16 +101,17 @@ export function buildSystemPrompt(
     .replace("{defaultServings}", profile.defaultServings.toString());
 
   if (profile.goals && profile.goals.length > 0) {
-    prompt += `\n\nObjetivo del usuario: ${profile.goals.join(", ")}. Orienta la receta hacia este objetivo SIN caer en restricción extrema: porciones razonables, nunca menos de ~350 kcal por comida principal, sin lenguaje de dieta ni culpa.`;
+    // El objetivo es contexto, no el tema del plato. Sin esta aclaracion las
+    // recetas convergian todas a la misma forma (proteina + arroz + vegetal) y
+    // el objetivo se colaba como paso de cocina.
+    prompt += `\n\nObjetivo de fondo del usuario: ${profile.goals.join(", ")}. Tenlo en cuenta SIN caer en restricción extrema: porciones razonables, nunca menos de ~350 kcal por comida principal, sin lenguaje de dieta ni culpa.\n\nMUY IMPORTANTE: este objetivo es contexto, NO es el tema de la receta. No lo menciones en el título ni en la descripción, y NUNCA lo conviertas en un paso de cocina (nada de "acompaña con arroz para completar los carbohidratos" ni "ideal para después de entrenar" como paso). Los pasos son instrucciones de cocina y nada más. Tampoco dejes que el objetivo decida siempre el mismo tipo de plato: una receta puede servir al objetivo siendo un guiso, una sopa, algo al horno o una ensalada contundente.`;
   }
 
   prompt += buildMemoryBlock(profile.memoryProfile, lang);
 
   if (profile.knowledgeProfile && profile.knowledgeProfile.trim().length > 0) {
-    prompt += `\n\nConocimiento del usuario (contexto valioso sobre sus hábitos, entrenamiento y preferencias):\n${profile.knowledgeProfile.trim()}\n\nUsá este conocimiento para adaptar las recetas al contexto del usuario (hora del día, si entrenó, ingredientes disponibles, etc.), pero no lo cites textualmente ni lo menciones explícitamente en la respuesta.`;
+    prompt += `\n\nConocimiento del usuario (contexto valioso sobre sus hábitos, entrenamiento y preferencias):\n${profile.knowledgeProfile.trim()}\n\nUsá este conocimiento para adaptar las recetas al contexto del usuario (hora del día, si entrenó, ingredientes disponibles, etc.), pero no lo cites textualmente ni lo menciones explícitamente en la respuesta. Es trasfondo: no debe decidir qué plato proponés ni estrechar la variedad.`;
   }
-
-  prompt += "\n\nIncluye en tu JSON un campo 'nutrition' con { caloriesPerServing, proteinG, carbsG, fatG } estimados por porción, y un campo 'nutriBadges' con etiquetas del catálogo: [\"alta_proteina\", \"ligera\", \"buena_fibra\", \"dulce\", \"contundente\", \"alta_fibra\", \"baja_azucar\", \"alto_sodio\"].";
 
   prompt += "\n\nAdemás, si el usuario menciona EXPLÍCITAMENTE una PREFERENCIA ESTABLE y PERMANENTE (NO una instrucción puntual), emite un campo 'profileHints'. Es CRÍTICO que NO inventes ni asumas nada. Reglas ESTRICTAS:\n- Solo emite hint si el usuario DICE TEXTUALMENTE cosas como 'odio X', 'nunca como X', 'me encanta X', 'siempre cocino en mi Y'.\n- NUNCA emitas 'possible_allergy' a menos que el usuario DIGA EXPLÍCITAMENTE 'soy alérgico/a a X' o 'no puedo comer X porque me hace mal'. No infieras alergias.\n- Instrucciones PUNTUALES que NO generan hint: 'hoy sin horno', 'esta vez sin cebolla', 'no tengo tomate', 'son las 10pm', 'algo rápido', 'para 3 personas'.\n- Ante la MÍNIMA duda, NO emitas el hint. Es mejor no emitir nada que equivocarte.\n- Máximo 1 hint. Formato: [{ \"type\": \"disliked_ingredient\"|\"loved_ingredient\"|\"equipment\"|\"possible_allergy\", \"value\": \"nombre\", \"evidence\": \"frase textual del usuario\" }].";
 
@@ -183,6 +198,10 @@ export async function generateRecipe(
     model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
     messages: fullMessages,
     response_format: { type: "json_object" },
+    // Declarada a proposito: generar SI es creativo, asi que aqui no se baja
+    // como en recipe-adjuster. Explicita para que no cambie si DeepSeek mueve
+    // su default (hoy 1.0).
+    temperature: 1.0,
   });
 
   const content = response.choices[0]?.message?.content ?? "{}";
