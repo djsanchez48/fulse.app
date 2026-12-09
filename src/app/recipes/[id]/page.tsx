@@ -318,6 +318,30 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
           onCancel={() => { setEditing(false); setSaveState("idle"); }}
           t={t}
         />
+        {/* La colección se cambia desde acá: es parte de editar la receta.
+            Antes solo existía el botón de marcador de la vista normal, que esta
+            rama nunca alcanza porque retorna antes. */}
+        <div className="mt-4 rounded-2xl border border-line p-3">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Bookmark className="h-3.5 w-3.5 text-orange-500" />
+            <span className="text-sm font-medium">{t("detail.collections")}</span>
+          </div>
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
+            {recipe.collections.length === 0 ? (
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("detail.no_collections")}</span>
+            ) : (
+              recipe.collections.map((rc) => (
+                <span key={rc.collection.id} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-zinc-600 dark:text-zinc-300">
+                  {rc.collection.emoji} {rc.collection.name}
+                </span>
+              ))
+            )}
+          </div>
+          <Button variant="outline" onClick={() => setSheetOpen(true)} className="w-full text-sm">
+            {t("detail.change_collections")}
+          </Button>
+        </div>
+
         {/* Ajuste con IA: segunda forma de editar, misma puerta de entrada. */}
         <div className="mt-4 rounded-2xl border border-line p-3">
           <div className="mb-2 flex items-center gap-1.5">
@@ -405,6 +429,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
         <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{t("edit.nutrition_reset")}</p>
         {saveState === "saving" && <p className="mt-2 text-xs text-zinc-400">{t("edit.saving")}</p>}
         {saveState === "error" && <p className="mt-2 text-xs text-red-500">{t("edit.error")}</p>}
+        {sheetOpen && <CollectionSheet open onClose={() => setSheetOpen(false)} selected={recipe.collections.map((rc) => rc.collection.id)} onSave={handleSaveCollections} />}
       </div>
     );
   }
