@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
 
     if (!image) {
       return NextResponse.json(
-        { error: "Se requiere una imagen en base64" },
+        { error: "api_error.image_required" },
         { status: 400 },
       );
     }
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Vision error:", error);
     return NextResponse.json(
-      { error: "Error al detectar ingredientes" },
+      { error: "api_error.ingredients_detect_failed" },
       { status: 500 },
     );
   }

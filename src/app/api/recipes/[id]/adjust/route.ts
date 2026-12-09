@@ -16,10 +16,10 @@ export async function POST(
     const { instruction } = await req.json();
 
     if (typeof instruction !== "string" || !instruction.trim()) {
-      return NextResponse.json({ error: "Falta la instrucción del ajuste" }, { status: 400 });
+      return NextResponse.json({ error: "api_error.instruction_required" }, { status: 400 });
     }
     if (instruction.length > 500) {
-      return NextResponse.json({ error: "La instrucción es demasiado larga" }, { status: 400 });
+      return NextResponse.json({ error: "api_error.instruction_too_long" }, { status: 400 });
     }
 
     const current = await prisma.recipe.findUnique({
@@ -27,7 +27,7 @@ export async function POST(
       include: { ingredients: { include: { ingredient: true } } },
     });
     if (!current) {
-      return NextResponse.json({ error: "Receta no encontrada" }, { status: 404 });
+      return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
     const adjustable = {
@@ -69,13 +69,15 @@ export async function POST(
       diff: diffRecipes(comparableCurrent, comparableProposed),
       // Flag in the diff whether the recipe is published: applying changes what
       // anyone holding the link is looking at.
-      compartida: current.shareToken !== null,
+      shared: current.shareToken !== null,
     });
   } catch (error) {
     console.error("Adjust recipe error:", error);
-    const msg = error instanceof Error && error.message.includes("formato inválido")
+    // The adjuster throws an i18n key when the model answers with something the
+    // schema rejects; anything else is an unexpected failure of this route.
+    const key = error instanceof Error && error.message.startsWith("api_error.")
       ? error.message
-      : "No se pudo ajustar la receta";
-    return NextResponse.json({ error: msg }, { status: 502 });
+      : "api_error.recipe_adjust_failed";
+    return NextResponse.json({ error: key }, { status: 502 });
   }
 }

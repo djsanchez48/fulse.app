@@ -54,19 +54,20 @@ function describeIngredient(i: DiffIngredient): string {
  * the following ones show up as "modified"; the text shown is still correct,
  * just noisier.
  *
- * Note: the field labels below are user-visible and stay in Spanish. They are
- * hardcoded rather than going through t(), which breaks rule #1 — pending.
+ * Field names are emitted as i18n keys, not as text: this runs on the server and
+ * on the client, and whoever renders the diff is the one that knows the user's
+ * language. They used to be hardcoded Spanish, which broke rule #1.
  */
 export function diffRecipes(current: RecipeComparable, proposed: RecipeComparable): RecipeDiff {
   const fields: FieldChange[] = [];
 
   const scalarFields: [string, unknown, unknown][] = [
-    ["Título", current.title, proposed.title],
-    ["Descripción", current.description, proposed.description],
-    ["Preparación (min)", current.prepTimeMinutes, proposed.prepTimeMinutes],
-    ["Cocción (min)", current.cookTimeMinutes, proposed.cookTimeMinutes],
-    ["Porciones", current.servings, proposed.servings],
-    ["Tags", current.tags.join(", "), proposed.tags.join(", ")],
+    ["diff.field.title", current.title, proposed.title],
+    ["diff.field.description", current.description, proposed.description],
+    ["diff.field.prep_time", current.prepTimeMinutes, proposed.prepTimeMinutes],
+    ["diff.field.cook_time", current.cookTimeMinutes, proposed.cookTimeMinutes],
+    ["diff.field.servings", current.servings, proposed.servings],
+    ["diff.field.tags", current.tags.join(", "), proposed.tags.join(", ")],
   ];
 
   for (const [field, before, after] of scalarFields) {

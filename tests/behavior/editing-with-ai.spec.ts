@@ -126,7 +126,7 @@ describe("Given I ask for an adjustment on a recipe I already tuned", () => {
       usage: {},
     });
 
-    await expect(adjustRecipe(recipe, "dobla las porciones")).rejects.toThrow(/formato inválido/);
+    await expect(adjustRecipe(recipe, "dobla las porciones")).rejects.toThrow(/api_error.ai_invalid_format/);
   });
 
   it("when the adjustment works, then what it cost is recorded", async () => {

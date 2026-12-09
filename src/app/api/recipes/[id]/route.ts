@@ -20,7 +20,7 @@ export async function GET(
 
     if (!recipe) {
       return NextResponse.json(
-        { error: "Receta no encontrada" },
+        { error: "api_error.recipe_not_found" },
         { status: 404 },
       );
     }
@@ -29,7 +29,7 @@ export async function GET(
   } catch (error) {
     console.error("Get recipe error:", error);
     return NextResponse.json(
-      { error: "Error al obtener la receta" },
+      { error: "api_error.recipe_fetch_failed" },
       { status: 500 },
     );
   }
@@ -50,16 +50,16 @@ export async function PATCH(
     });
     if (!existing) {
       return NextResponse.json(
-        { error: "Receta no encontrada" },
+        { error: "api_error.recipe_not_found" },
         { status: 404 },
       );
     }
 
     if (title !== undefined && (typeof title !== "string" || !title.trim())) {
-      return NextResponse.json({ error: "El título no puede quedar vacío" }, { status: 400 });
+      return NextResponse.json({ error: "api_error.title_required" }, { status: 400 });
     }
     if (steps !== undefined && (!Array.isArray(steps) || steps.some((s) => typeof s !== "string"))) {
-      return NextResponse.json({ error: "Los pasos deben ser una lista de texto" }, { status: 400 });
+      return NextResponse.json({ error: "api_error.steps_must_be_text" }, { status: 400 });
     }
 
     if (ingredients !== undefined) {
@@ -150,7 +150,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Update recipe error:", error);
     return NextResponse.json(
-      { error: "Error al actualizar la receta" },
+      { error: "api_error.recipe_update_failed" },
       { status: 500 },
     );
   }
@@ -169,7 +169,7 @@ export async function DELETE(
     });
     if (!existing) {
       return NextResponse.json(
-        { error: "Receta no encontrada" },
+        { error: "api_error.recipe_not_found" },
         { status: 404 },
       );
     }
@@ -192,7 +192,7 @@ export async function DELETE(
   } catch (error) {
     console.error("Delete recipe error:", error);
     return NextResponse.json(
-      { error: "Error al eliminar la receta" },
+      { error: "api_error.recipe_delete_failed" },
       { status: 500 },
     );
   }

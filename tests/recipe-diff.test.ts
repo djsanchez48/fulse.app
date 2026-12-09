@@ -31,7 +31,7 @@ describe("diffRecipes — simple fields", () => {
   it("detects a title change", () => {
     const d = diffRecipes(base(), base({ title: "Pasta al pesto sin gluten" }));
     expect(d.fields).toEqual([
-      { field: "Título", before: "Pasta al pesto", after: "Pasta al pesto sin gluten" },
+      { field: "diff.field.title", before: "Pasta al pesto", after: "Pasta al pesto sin gluten" },
     ]);
     expect(d.unchanged).toBe(false);
   });
@@ -39,13 +39,13 @@ describe("diffRecipes — simple fields", () => {
   it("detects servings and time changes", () => {
     const d = diffRecipes(base(), base({ servings: 4, cookTimeMinutes: 25 }));
     const fields = d.fields.map((c) => c.field);
-    expect(fields).toContain("Porciones");
-    expect(fields).toContain("Cocción (min)");
+    expect(fields).toContain("diff.field.servings");
+    expect(fields).toContain("diff.field.cook_time");
   });
 
   it("shows a dash when a field becomes empty", () => {
     const d = diffRecipes(base(), base({ description: null }));
-    expect(d.fields[0]).toEqual({ field: "Descripción", before: "Rica y rápida", after: "—" });
+    expect(d.fields[0]).toEqual({ field: "diff.field.description", before: "Rica y rápida", after: "—" });
   });
 });
 
@@ -123,7 +123,7 @@ describe("diffRecipes — real case: doubling the servings", () => {
       servings: 4,
       ingredients: [ing("pasta", { quantity: 400, unit: "g" }), ing("sal", { quantityText: "al gusto" })],
     }));
-    expect(d.fields.map((c) => c.field)).toEqual(["Porciones"]);
+    expect(d.fields.map((c) => c.field)).toEqual(["diff.field.servings"]);
     expect(d.steps).toHaveLength(0);
     expect(d.ingredients).toHaveLength(1);
   });

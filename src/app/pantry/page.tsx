@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { CollectionSheet } from "@/components/recipes/CollectionSheet";
 import { useI18n } from "@/lib/i18n-context";
+import { apiErrorKey } from "@/lib/api-error";
 import type { GeneratedRecipe } from "@/types/schemas";
 
 async function fileToJpeg(file: File): Promise<string> {
@@ -96,7 +97,7 @@ export default function PantryPage() {
           body: JSON.stringify({ image: base64 }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(t(apiErrorKey(data)));
         for (const ing of data.ingredients) {
           if (!allIngredients.includes(ing)) allIngredients.push(ing);
         }
@@ -121,7 +122,7 @@ export default function PantryPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(t(apiErrorKey(data)));
       setRecipe(data); setSaved(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");

@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json(
-        { error: "Se requiere un array de mensajes" },
+        { error: "api_error.messages_required" },
         { status: 400 },
       );
     }
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("AI generation error:", error);
     return NextResponse.json(
-      { error: "Error al generar la receta" },
+      { error: "api_error.recipe_generate_failed" },
       { status: 500 },
     );
   }

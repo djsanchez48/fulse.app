@@ -18,7 +18,7 @@ export async function POST(
     });
 
     if (!recipe) {
-      return NextResponse.json({ error: "Receta no encontrada" }, { status: 404 });
+      return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
     const updated = await prisma.recipe.update({
@@ -48,6 +48,6 @@ export async function POST(
     return NextResponse.json(updated);
   } catch (error) {
     console.error("Cook recipe error:", error);
-    return NextResponse.json({ error: "Error al marcar como cocinada" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.cook_mark_failed" }, { status: 500 });
   }
 }

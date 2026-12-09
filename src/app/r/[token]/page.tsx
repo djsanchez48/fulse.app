@@ -3,6 +3,13 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { toPublicRecipe, type PublicRecipe } from "@/lib/recipes/public-link";
 import { Chip } from "@/components/ui/chip";
+import { t, type Lang } from "@/lib/i18n";
+
+// This page has no session, so there is no user language to read: whoever opens
+// the link is a guest. It renders in Spanish because the recipes themselves are
+// in Spanish, and the text still comes from i18n instead of being hardcoded
+// here (rule #1).
+const GUEST_LANG: Lang = "es";
 
 // Cached: a recipe only changes when its owner edits it. Without this, every
 // visit through a shared link would be a database query — with a popular link
@@ -40,9 +47,9 @@ export async function generateMetadata(
   // noindex: the link is "unlisted". Keep it out of Google if someone posts it.
   const robots = { index: false, follow: false };
 
-  if (!recipe) return { title: "Receta no encontrada", robots };
+  if (!recipe) return { title: t(GUEST_LANG, "public.not_found_title"), robots };
 
-  const description = recipe.description || `Receta compartida desde Fulse`;
+  const description = recipe.description || t(GUEST_LANG, "public.shared_description");
 
   return {
     title: `${recipe.title} · Fulse`,
@@ -110,7 +117,7 @@ export default async function PublicRecipeView({ params }: { params: Promise<{ t
         )}
 
         <section className="mt-6">
-          <h2 className="mb-3 text-base font-semibold">Ingredientes</h2>
+          <h2 className="mb-3 text-base font-semibold">{t(GUEST_LANG, "detail.ingredients")}</h2>
           <ul className="space-y-2">
             {recipe.ingredients.map((ing, i) => {
               const q = amount(ing);
@@ -126,7 +133,7 @@ export default async function PublicRecipeView({ params }: { params: Promise<{ t
         </section>
 
         <section className="mt-6">
-          <h2 className="mb-3 text-base font-semibold">Preparación</h2>
+          <h2 className="mb-3 text-base font-semibold">{t(GUEST_LANG, "detail.preparation")}</h2>
           <ol className="space-y-4">
             {recipe.steps.map((step, i) => (
               <li key={i} className="flex gap-3">
@@ -141,12 +148,12 @@ export default async function PublicRecipeView({ params }: { params: Promise<{ t
 
         {recipe.caloriesPerServing != null && (
           <section className="mt-6 rounded-2xl border border-line p-4 text-sm">
-            <h2 className="mb-2 text-base font-semibold">Por porción (estimado)</h2>
+            <h2 className="mb-2 text-base font-semibold">{t(GUEST_LANG, "public.per_serving")}</h2>
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-zinc-600 dark:text-zinc-400">
               <span>{recipe.caloriesPerServing} kcal</span>
-              {recipe.proteinG != null && <span>Proteína {recipe.proteinG} g</span>}
-              {recipe.carbsG != null && <span>Carbos {recipe.carbsG} g</span>}
-              {recipe.fatG != null && <span>Grasa {recipe.fatG} g</span>}
+              {recipe.proteinG != null && <span>{t(GUEST_LANG, "nutrition.protein")} {recipe.proteinG} g</span>}
+              {recipe.carbsG != null && <span>{t(GUEST_LANG, "nutrition.carbs")} {recipe.carbsG} g</span>}
+              {recipe.fatG != null && <span>{t(GUEST_LANG, "nutrition.fat")} {recipe.fatG} g</span>}
             </div>
           </section>
         )}

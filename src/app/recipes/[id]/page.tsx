@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { CollectionSheet } from "@/components/recipes/CollectionSheet";
 import { InlineRecipeEditor } from "@/components/recipes/InlineRecipeEditor";
 import { useI18n } from "@/lib/i18n-context";
+import { apiErrorKey } from "@/lib/api-error";
 import { formatScaledQuantity } from "@/lib/recipes/share";
 import type { RecipeDiff, RecipeComparable } from "@/lib/recipes/diff";
 import type { GeneratedRecipe } from "@/types/schemas";
@@ -161,10 +162,10 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
         body: JSON.stringify({ instruction: aiPrompt }),
       });
       const data = await res.json();
-      if (!res.ok) { setAiError(data.error ?? t("ai_edit.error")); return; }
+      if (!res.ok) { setAiError(t(apiErrorKey(data))); return; }
       setAiDiff(data.diff);
       setAiProposal(data.propuesta);
-      setAiShared(!!data.compartida);
+      setAiShared(!!data.shared);
     } catch {
       setAiError(t("ai_edit.error"));
     } finally {
@@ -356,7 +357,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
                   <p className="mb-1 font-medium">{t("ai_edit.fields")}</p>
                   {aiDiff.fields.map((c) => (
                     <p key={c.field} className="text-zinc-600 dark:text-zinc-400">
-                      {c.field}: <span className="line-through opacity-60">{c.before}</span> → <span className="text-zinc-900 dark:text-zinc-100">{c.after}</span>
+                      {t(c.field)}: <span className="line-through opacity-60">{c.before}</span> → <span className="text-zinc-900 dark:text-zinc-100">{c.after}</span>
                     </p>
                   ))}
                 </div>

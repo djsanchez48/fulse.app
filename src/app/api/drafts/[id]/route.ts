@@ -34,7 +34,7 @@ export async function DELETE(
   } catch (error) {
     console.error("Delete draft error:", error);
     return NextResponse.json(
-      { error: "Error al eliminar el borrador" },
+      { error: "api_error.draft_delete_failed" },
       { status: 500 },
     );
   }

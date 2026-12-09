@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n-context";
 import type { GeneratedRecipe, ParsedRecipeResult } from "@/types/schemas";
 import { Chip } from "@/components/ui/chip";
 import { buildSaveRequest } from "@/lib/recipes/save";
+import { apiErrorKey } from "@/lib/api-error";
 
 interface DraftItem {
   id: string; prompt: string; recipeJson: GeneratedRecipe; createdAt: string;
@@ -81,7 +82,7 @@ export default function Home() {
         body: JSON.stringify({ messages: newMessages }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t("create.error"));
+      if (!res.ok) throw new Error(t(apiErrorKey(data)));
       setRecipe(data); setDraftId(data.draftId); setSource("ai");
       setMessages(newMessages); setAdjustment(""); setPrompt(""); setSaved(false);
       setJustUpdated(false);
@@ -122,7 +123,7 @@ export default function Home() {
         body: JSON.stringify({ text: importText }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Error al importar");
+      if (!res.ok) throw new Error(t(apiErrorKey(data)));
 
       setParseResult(data);
       if (data.isRecipe && data.recipe) {
@@ -155,7 +156,7 @@ export default function Home() {
         body: JSON.stringify({ image: base64 }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Error al escanear");
+      if (!res.ok) throw new Error(t(apiErrorKey(data)));
 
       setParseResult(data);
       if (data.isRecipe && data.recipe) {

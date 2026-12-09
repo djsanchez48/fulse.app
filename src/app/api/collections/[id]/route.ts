@@ -12,7 +12,7 @@ export async function PATCH(
     const existing = await prisma.collection.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json(
-        { error: "Colección no encontrada" },
+        { error: "api_error.collection_not_found" },
         { status: 404 },
       );
     }
@@ -30,7 +30,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Update collection error:", error);
     return NextResponse.json(
-      { error: "Error al actualizar la colección" },
+      { error: "api_error.collection_update_failed" },
       { status: 500 },
     );
   }
@@ -46,7 +46,7 @@ export async function DELETE(
     const existing = await prisma.collection.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json(
-        { error: "Colección no encontrada" },
+        { error: "api_error.collection_not_found" },
         { status: 404 },
       );
     }
@@ -57,7 +57,7 @@ export async function DELETE(
   } catch (error) {
     console.error("Delete collection error:", error);
     return NextResponse.json(
-      { error: "Error al eliminar la colección" },
+      { error: "api_error.collection_delete_failed" },
       { status: 500 },
     );
   }

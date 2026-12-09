@@ -20,7 +20,7 @@ export async function POST(
       select: { id: true, shareToken: true },
     });
     if (!existing) {
-      return NextResponse.json({ error: "Receta no encontrada" }, { status: 404 });
+      return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
     const anterior = existing.shareToken;
@@ -43,7 +43,7 @@ export async function POST(
     });
   } catch (error) {
     console.error("Share recipe error:", error);
-    return NextResponse.json({ error: "No se pudo crear el link" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.link_create_failed" }, { status: 500 });
   }
 }
 
@@ -60,7 +60,7 @@ export async function DELETE(
       select: { shareToken: true },
     });
     if (!existing) {
-      return NextResponse.json({ error: "Receta no encontrada" }, { status: 404 });
+      return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
     await prisma.recipe.update({
@@ -73,6 +73,6 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Revoke share error:", error);
-    return NextResponse.json({ error: "No se pudo revocar el link" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.link_revoke_failed" }, { status: 500 });
   }
 }

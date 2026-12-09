@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     if (!title || !steps || !ingredients) {
       return NextResponse.json(
-        { error: "Título, pasos e ingredientes son obligatorios" },
+        { error: "api_error.recipe_fields_required" },
         { status: 400 },
       );
     }
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Create recipe error:", error);
     return NextResponse.json(
-      { error: "Error al guardar la receta" },
+      { error: "api_error.recipe_save_failed" },
       { status: 500 },
     );
   }
@@ -207,7 +207,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("List recipes error:", error);
     return NextResponse.json(
-      { error: "Error al listar recetas" },
+      { error: "api_error.recipes_list_failed" },
       { status: 500 },
     );
   }

@@ -173,7 +173,7 @@ export async function adjustRecipe(
   // repair a broken response and ending up saving something half-formed.
   const parsed = generatedRecipeSchema.safeParse(JSON.parse(content));
   if (!parsed.success) {
-    throw new Error("La IA devolvió una receta con formato inválido");
+    throw new Error("api_error.ai_invalid_format");
   }
 
   return { recipe: parsed.data };

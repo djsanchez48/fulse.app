@@ -21,7 +21,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Get memory error:", error);
-    return NextResponse.json({ error: "Error al obtener la memoria" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.memory_fetch_failed" }, { status: 500 });
   }
 }
 
@@ -43,7 +43,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Update memory error:", error);
-    return NextResponse.json({ error: "Error al actualizar la memoria" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.memory_update_failed" }, { status: 500 });
   }
 }
 
@@ -60,6 +60,6 @@ export async function DELETE() {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Delete memory error:", error);
-    return NextResponse.json({ error: "Error al borrar la memoria" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.memory_delete_failed" }, { status: 500 });
   }
 }

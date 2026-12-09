@@ -25,7 +25,7 @@ export async function GET() {
   } catch (error) {
     console.error("Profile error:", error);
     return NextResponse.json(
-      { error: "Error al obtener el perfil" },
+      { error: "api_error.profile_fetch_failed" },
       { status: 500 },
     );
   }
@@ -47,7 +47,7 @@ export async function PUT(req: NextRequest) {
 
     if (hasBodyData && !existing?.healthDataConsentAt && !healthDataConsent) {
       return NextResponse.json(
-        { error: "Se requiere consentimiento para guardar datos personales" },
+        { error: "api_error.consent_required" },
         { status: 403 },
       );
     }
@@ -92,7 +92,7 @@ export async function PUT(req: NextRequest) {
   } catch (error) {
     console.error("Update profile error:", error);
     return NextResponse.json(
-      { error: "Error al actualizar el perfil" },
+      { error: "api_error.profile_update_failed" },
       { status: 500 },
     );
   }

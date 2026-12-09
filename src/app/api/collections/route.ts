@@ -14,7 +14,7 @@ export async function GET() {
   } catch (error) {
     console.error("Collections error:", error);
     return NextResponse.json(
-      { error: "Error al obtener colecciones" },
+      { error: "api_error.collections_fetch_failed" },
       { status: 500 },
     );
   }
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     if (!name) {
       return NextResponse.json(
-        { error: "El nombre es obligatorio" },
+        { error: "api_error.name_required" },
         { status: 400 },
       );
     }
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
 
     if (existing) {
       return NextResponse.json(
-        { error: "Ya existe una colección con ese nombre" },
+        { error: "api_error.collection_name_taken" },
         { status: 409 },
       );
     }
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Create collection error:", error);
     return NextResponse.json(
-      { error: "Error al crear la colección" },
+      { error: "api_error.collection_create_failed" },
       { status: 500 },
     );
   }

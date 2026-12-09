@@ -7,14 +7,14 @@ export async function POST(req: NextRequest) {
 
     if (!text || typeof text !== "string") {
       return NextResponse.json(
-        { error: "Se requiere el texto de la receta" },
+        { error: "api_error.recipe_text_required" },
         { status: 400 },
       );
     }
 
     if (text.length > 15000) {
       return NextResponse.json(
-        { error: "El texto es demasiado largo (máx. 15.000 caracteres)" },
+        { error: "api_error.text_too_long" },
         { status: 400 },
       );
     }
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Parse recipe error:", error);
     return NextResponse.json(
-      { error: "Error al procesar la receta" },
+      { error: "api_error.recipe_parse_failed" },
       { status: 500 },
     );
   }

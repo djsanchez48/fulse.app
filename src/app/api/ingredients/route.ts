@@ -14,7 +14,7 @@ export async function GET() {
   } catch (error) {
     console.error("Ingredients error:", error);
     return NextResponse.json(
-      { error: "Error al obtener ingredientes" },
+      { error: "api_error.ingredients_fetch_failed" },
       { status: 500 },
     );
   }

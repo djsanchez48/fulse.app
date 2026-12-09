@@ -84,10 +84,11 @@ esos siguen en español.
   Traducirlos cambia lo que genera, no es un cambio cosmético.
 - Los ejemplos dentro de comentarios que muestran lo que el usuario escribe de verdad
   (`200 g de pasta`, `sal — al gusto`).
-- Las etiquetas visibles del diff (`"Título"`, `"Porciones"`) y los mensajes de error
-  de las API routes: el usuario los ve. Deberían pasar por `t()` — ver deuda abajo.
 - `docs/*.md` y la ruta `/acceso`: documentación para David y una URL ya en uso.
 
-**Deuda conocida:** 42 mensajes de error hardcodeados en español en `src/app/api/` y
-las etiquetas del diff en `src/lib/recipes/diff.ts` violan la regla #1 desde antes de
-esto. Pendiente pasarlos por `t()`; traducirlos a inglés sería peor que dejarlos.
+**Los errores de la API no son una excepción.** Las rutas devuelven una *clave*
+(`{ error: "api_error.recipe_not_found" }`), nunca una frase, y el cliente la
+traduce con `apiErrorKey()` + `t()`. Lo mismo las etiquetas del diff
+(`diff.field.title`). Si agregás un error de ruta, agregá su key en los dos
+idiomas: `tests/behavior/seeing-an-error.spec.ts` falla si no. Ver
+`docs/HU-i18n-errores-api.md`.

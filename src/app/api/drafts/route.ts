@@ -12,7 +12,7 @@ export async function GET() {
   } catch (error) {
     console.error("Drafts error:", error);
     return NextResponse.json(
-      { error: "Error al obtener borradores" },
+      { error: "api_error.drafts_fetch_failed" },
       { status: 500 },
     );
   }

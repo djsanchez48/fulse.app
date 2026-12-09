@@ -22,7 +22,7 @@ export async function POST(
     });
 
     if (!recipe) {
-      return NextResponse.json({ error: "Receta no encontrada" }, { status: 404 });
+      return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
     if (recipe.nutriAnalyzedAt && !force) {
@@ -80,6 +80,6 @@ export async function POST(
     });
   } catch (error) {
     console.error("Analyze error:", error);
-    return NextResponse.json({ error: "Error al analizar" }, { status: 500 });
+    return NextResponse.json({ error: "api_error.analyze_failed" }, { status: 500 });
   }
 }
