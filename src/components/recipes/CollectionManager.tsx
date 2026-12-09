@@ -10,7 +10,7 @@ interface CollectionItem {
   _count: { recipes: number };
 }
 
-const EMOJIS = ["⭐", "🍳", "🥗", "🍝", "🍰", "🥩", "🌮", "🍕", "🥑", "🍜", "🫗", "🍲", "🥞", "🍩", "🌯", "🥘"];
+const EMOJIS = ["⭐", "🍳", "🥗", "🍝", "🍰", "🥩", "🍗", "🌮", "🍕", "🥑", "🍜", "🫗", "🍲", "🥞", "🌯", "🥘"];
 
 export function CollectionManager() {
   const [collections, setCollections] = useState<CollectionItem[]>([]);
