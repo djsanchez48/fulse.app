@@ -551,7 +551,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
         </div>
       )}
 
-      {recipe && <CollectionSheet open={sheetOpen} onClose={() => setSheetOpen(false)} selected={recipe.collections.map((rc) => rc.collection.id)} onSave={handleSaveCollections} />}
+      {recipe && sheetOpen && <CollectionSheet open onClose={() => setSheetOpen(false)} selected={recipe.collections.map((rc) => rc.collection.id)} onSave={handleSaveCollections} />}
     </div>
   );
 }

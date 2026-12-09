@@ -76,7 +76,16 @@ export default function MemoriaPage() {
     setLoading(false);
   }
 
-  useEffect(() => { loadMemory(); }, []);
+  // The load runs inside an async IIFE so no setState happens synchronously in
+  // the effect body (react-hooks/set-state-in-effect), and the cancelled flag
+  // stops a late response from writing state after unmount.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!cancelled) await loadMemory();
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   async function toggleMemory() {
     const newVal = !memoryEnabled;

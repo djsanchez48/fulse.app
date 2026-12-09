@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Search, Sparkles, Settings } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ export default function RecipesPage() {
   const [activeCollection, setActiveCollection] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [timeFilter, setTimeFilter] = useState<string | null>(null);
+  // Bumped by handlers that need the list refetched without changing a filter.
+  const [reloadToken, setReloadToken] = useState(0);
   const [recipes, setRecipes] = useState<RecipeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
@@ -36,18 +38,32 @@ export default function RecipesPage() {
     { label: t("recipes.time_60"), value: "60" },
   ];
 
-  const loadRecipes = useCallback(async () => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (timeFilter) params.set("maxTime", timeFilter);
-    if (activeCollection) params.set("collection", activeCollection);
-    const res = await fetch(`/api/recipes?${params.toString()}`);
-    if (res.ok) setRecipes(await res.json());
-    setLoading(false);
-  }, [search, timeFilter, activeCollection]);
+  // The fetch lives inside the effect, in an async IIFE: a setState reached
+  // synchronously from an effect body triggers a cascading render
+  // (react-hooks/set-state-in-effect). The cancelled flag also drops a slow
+  // response once the filters moved on, which used to let an old result
+  // overwrite a newer one.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (timeFilter) params.set("maxTime", timeFilter);
+      if (activeCollection) params.set("collection", activeCollection);
+      const res = await fetch(`/api/recipes?${params.toString()}`);
+      if (cancelled) return;
+      if (res.ok) setRecipes(await res.json());
+      setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [search, timeFilter, activeCollection, reloadToken]);
 
-  useEffect(() => { loadRecipes(); }, [loadRecipes]);
+  // Turning the spinner on belongs in the handler that causes the reload, not
+  // in the effect: a setState called synchronously from an effect triggers a
+  // cascading render (react-hooks/set-state-in-effect).
+  function changeSearch(value: string) { setLoading(true); setSearch(value); }
+  function changeCollection(value: string | null) { setLoading(true); setActiveCollection(value); }
+  function changeTimeFilter(value: string | null) { setLoading(true); setTimeFilter(value); }
 
   async function handleBookmarkSave(collectionIds: string[]) {
     if (!bookmarkRecipe) return;
@@ -56,7 +72,7 @@ export default function RecipesPage() {
       body: JSON.stringify({ collectionIds }),
     });
     setBookmarkOpen(false);
-    loadRecipes();
+    setReloadToken((n) => n + 1);
   }
 
   return (
@@ -65,12 +81,12 @@ export default function RecipesPage() {
       <div className="mb-4 space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <Input placeholder={t("recipes.search")} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+          <Input placeholder={t("recipes.search")} value={search} onChange={(e) => changeSearch(e.target.value)} className="pl-9" />
         </div>
 
         <div className="flex gap-2">
           <div className="flex-1">
-            <CollectionDropdown activeId={activeCollection} onSelect={setActiveCollection} />
+            <CollectionDropdown activeId={activeCollection} onSelect={changeCollection} />
           </div>
           <Button variant="outline" size="icon" onClick={() => setShowManager(!showManager)} className="shrink-0">
             <Settings className={`h-4 w-4 ${showManager ? "text-orange-500" : ""}`} />
@@ -86,7 +102,7 @@ export default function RecipesPage() {
 
         <div className="flex gap-2">
           {TIME_FILTERS.map((tf) => (
-            <button key={tf.value} onClick={() => setTimeFilter(timeFilter === tf.value ? null : tf.value)} className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${timeFilter === tf.value ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>{tf.label}</button>
+            <button key={tf.value} onClick={() => changeTimeFilter(timeFilter === tf.value ? null : tf.value)} className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${timeFilter === tf.value ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>{tf.label}</button>
           ))}
         </div>
       </div>
@@ -112,7 +128,7 @@ export default function RecipesPage() {
           ))}
         </div>
       )}
-      {bookmarkRecipe && <CollectionSheet open={bookmarkOpen} onClose={() => setBookmarkOpen(false)} selected={bookmarkRecipe.collectionIds} onSave={handleBookmarkSave} />}
+      {bookmarkRecipe && bookmarkOpen && <CollectionSheet open onClose={() => setBookmarkOpen(false)} selected={bookmarkRecipe.collectionIds} onSave={handleBookmarkSave} />}
     </div>
   );
 }

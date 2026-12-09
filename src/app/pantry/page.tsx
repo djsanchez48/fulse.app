@@ -238,7 +238,7 @@ export default function PantryPage() {
         </div>
       )}
 
-      <CollectionSheet open={sheetOpen} onClose={() => setSheetOpen(false)} selected={[]} onSave={handleSave} />
+      {sheetOpen && <CollectionSheet open onClose={() => setSheetOpen(false)} selected={[]} onSave={handleSave} />}
     </div>
   );
 }

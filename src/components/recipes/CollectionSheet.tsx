@@ -28,9 +28,18 @@ export function CollectionSheet({ open, onClose, selected, onSave }: CollectionS
     if (res.ok) setCollections(await res.json());
   }, []);
 
+  // No state is reset here any more: the sheet is unmounted while closed, so
+  // useState(selected) already starts fresh on every open. Resetting it from the
+  // effect meant a setState called synchronously from an effect, which triggers
+  // a cascading render (react-hooks/set-state-in-effect).
   useEffect(() => {
-    if (open) { loadCollections(); setSelectedIds(selected); setNewName(""); }
-  }, [open, selected, loadCollections]);
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      if (!cancelled) await loadCollections();
+    })();
+    return () => { cancelled = true; };
+  }, [open, loadCollections]);
 
   function toggle(id: string) {
     setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);

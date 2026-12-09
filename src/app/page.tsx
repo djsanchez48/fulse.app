@@ -55,7 +55,14 @@ export default function Home() {
     if (res.ok) setDrafts(await res.json());
   }, []);
 
-  useEffect(() => { loadDrafts(); }, [loadDrafts]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await fetch("/api/drafts");
+      if (!cancelled && res.ok) setDrafts(await res.json());
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   async function handleGenerate(e?: React.FormEvent) {
     if (e) e.preventDefault();
@@ -383,7 +390,7 @@ export default function Home() {
         </section>
       )}
 
-      <CollectionSheet open={sheetOpen} onClose={() => setSheetOpen(false)} selected={[]} onSave={handleSave} />
+      {sheetOpen && <CollectionSheet open onClose={() => setSheetOpen(false)} selected={[]} onSave={handleSave} />}
     </div>
   );
 }
