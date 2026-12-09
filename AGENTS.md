@@ -51,6 +51,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Regla #7: Tests
 
-- Ejecutar `npm test` antes de cada commit.
+- Ejecutar `npm test` antes de cada commit. Corre todo: unitarios + comportamiento.
 - Agregar tests para módulos nuevos de lógica pura (no UI).
 - Usar `vi.hoisted()` para mocks de módulos en Vitest.
+
+### Dos niveles, y no se mezclan
+
+- `tests/*.test.ts` — **unitarios**, organizados por función (`formatIngredientLine`,
+  `diffRecipes`). Prueban una pieza aislada.
+- `tests/comportamiento/*.spec.ts` — **comportamiento (BDD)**, organizados por lo que
+  hace el usuario. `describe` abre con **"Dado que…"** y cada `it` dice
+  **"cuando… entonces…"**, en español. Prueban un flujo, no una función.
+  Solo estos: `npm run test:bdd`.
+- Cuando arregles un bug que el usuario vio, el test va en `tests/comportamiento/`
+  descrito como él lo vivió, no como una aserción sobre la función que tocaste.
+- Si un comportamiento no se puede probar porque vive dentro de un componente,
+  **sacá la regla a una función pura** y probá esa (ver `src/lib/recipes/save.ts`).
+- Un spec que no falla cuando rompés el código a propósito no sirve: verificalo.

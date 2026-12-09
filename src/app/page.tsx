@@ -10,6 +10,7 @@ import { InlineRecipeEditor } from "@/components/recipes/InlineRecipeEditor";
 import { useI18n } from "@/lib/i18n-context";
 import type { GeneratedRecipe, ParsedRecipeResult } from "@/types/schemas";
 import { Chip } from "@/components/ui/chip";
+import { buildSaveRequest } from "@/lib/recipes/save";
 
 interface DraftItem {
   id: string; prompt: string; recipeJson: GeneratedRecipe; createdAt: string;
@@ -186,29 +187,15 @@ export default function Home() {
   async function handleSave(collectionIds: string[]) {
     if (!recipe) return;
     setSaving(true);
-    const ingredients = recipe.ingredients.map((ing) => ({
-      name: ing.name, quantity: ing.quantity ?? null, unit: ing.unit ?? null,
-      quantityText: ing.quantityText ?? null, note: ing.note ?? null,
-    }));
-    const body: Record<string, unknown> = {
-      title: recipe.title, description: recipe.description, steps: recipe.steps,
-      prepTimeMinutes: recipe.prepTimeMinutes, cookTimeMinutes: recipe.cookTimeMinutes,
-      servings: recipe.servings, tags: recipe.tags, ingredients, source,
-    };
-    // Al actualizar, una lista vacia NO significa "quitale las colecciones": el
-    // sheet siempre abre en blanco. PATCH borra y recrea las colecciones cuando
-    // recibe el campo, asi que vacio se omite para no perder las que ya tiene.
-    if (collectionIds.length > 0 || savedRecipeId === null) body.collectionIds = collectionIds;
-    if (draftId) body.draftId = draftId;
-
-    const actualizando = savedRecipeId !== null;
-    const res = actualizando
-      ? await fetch(`/api/recipes/${savedRecipeId}`, {
-          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-        })
-      : await fetch("/api/recipes", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-        });
+    const peticion = buildSaveRequest({
+      recipe, savedRecipeId, collectionIds, source, draftId,
+    });
+    const actualizando = peticion.method === "PATCH";
+    const res = await fetch(peticion.url, {
+      method: peticion.method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(peticion.body),
+    });
     if (res.ok) {
       setSaved(true);
       setJustUpdated(actualizando);
