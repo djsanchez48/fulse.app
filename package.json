@@ -15,7 +15,7 @@
     "db:seed": "npx tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "test:bdd": "vitest run tests/comportamiento"
+    "test:bdd": "vitest run tests/behavior"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"

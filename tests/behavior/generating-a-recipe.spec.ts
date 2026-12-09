@@ -1,10 +1,13 @@
 /**
- * Comportamiento: generar una receta nueva.
+ * Behaviour: generating a new recipe.
  *
- * La queja que lo origino: "esas recetas me parece que a ratos son medio
- * flojas". Mirando las 8 recetas guardadas, el problema no era como estaban
- * escritas (ya traian temperaturas y senales de punto) sino que eran todas la
- * misma: 3 de 6 con la forma proteina + arroz + vegetal.
+ * The complaint behind it: "those recipes feel kind of weak sometimes". Looking
+ * at the 8 saved recipes, the problem was not how they were written (they
+ * already had temperatures and doneness cues) but that they were all the same
+ * one: 3 of 6 with the protein + rice + vegetable shape.
+ *
+ * The prompt assertions below quote Spanish text on purpose: the prompt is in
+ * Spanish because it asks the model for Spanish recipes.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -43,7 +46,7 @@ vi.mock("@/lib/prisma", () => ({
 const { generateRecipe, buildSystemPrompt, buildMemoryBlock } =
   await import("@/lib/ai/recipe-generator");
 
-const recetaValida = {
+const validRecipe = {
   title: "Lomo de cerdo con manzana",
   description: "El contraste que rompe la carne",
   prepTimeMinutes: 10, cookTimeMinutes: 25, servings: 2,
@@ -52,7 +55,7 @@ const recetaValida = {
   steps: ["Seca el lomo", "Dóralo en la sartén"],
 };
 
-const perfil = {
+const profile = {
   allergies: ["maní"], restrictions: [], dislikedIngredients: [],
   lovedIngredients: [], equipment: ["airfryer"], defaultServings: 2,
   goals: ["ganar_musculo", "mas_proteina"],
@@ -60,16 +63,16 @@ const perfil = {
   knowledgeProfile: "Entreno CrossFit por la mañana.",
 };
 
-async function promptDeSistema(): Promise<string> {
+async function systemPrompt(): Promise<string> {
   await generateRecipe([{ role: "user", content: "algo para la cena" }]);
   return mockCreate.mock.calls[0][0].messages[0].content as string;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockFindUnique.mockResolvedValue(perfil);
+  mockFindUnique.mockResolvedValue(profile);
   mockCreate.mockResolvedValue({
-    choices: [{ message: { content: JSON.stringify(recetaValida) } }],
+    choices: [{ message: { content: JSON.stringify(validRecipe) } }],
     usage: { prompt_tokens: 100, completion_tokens: 200 },
   });
   mockLog.mockResolvedValue({});
@@ -79,69 +82,69 @@ beforeEach(() => {
   mockDraftDeleteMany.mockResolvedValue({});
 });
 
-describe("Dado que pido una receta nueva", () => {
-  it("cuando la IA genera, entonces NO se le pide la nutrición en la misma llamada", async () => {
-    // Se calcula a demanda con el botón de la receta guardada. Antes venía aquí
-    // y se tiraba a la basura: page.tsx nunca la enviaba al guardar.
-    const system = await promptDeSistema();
+describe("Given I ask for a new recipe", () => {
+  it("when the AI generates, then it is NOT asked for nutrition in the same call", async () => {
+    // It is computed on demand from the saved recipe's button. It used to come
+    // from here and was thrown away: page.tsx never sent it when saving.
+    const system = await systemPrompt();
 
     expect(system).not.toContain("nutriBadges");
     expect(system).not.toContain("caloriesPerServing");
   });
 
-  it("cuando la IA genera, entonces no se le pide ser ordinaria", async () => {
-    const system = await promptDeSistema();
+  it("when the AI generates, then it is not asked to be ordinary", async () => {
+    const system = await systemPrompt();
 
     expect(system).not.toContain("ingredientes comunes");
     expect(system).toContain("supermercado normal");
   });
 
-  it("cuando la IA genera, entonces se le pide una idea que levante el plato", async () => {
-    const system = await promptDeSistema();
+  it("when the AI generates, then it is asked for an idea that lifts the dish", async () => {
+    const system = await systemPrompt();
 
     expect(system).toContain("versión obvia del mismo plato");
   });
 
-  it("cuando la IA genera, entonces mi objetivo entra como contexto", async () => {
-    const system = await promptDeSistema();
+  it("when the AI generates, then my goal comes in as context", async () => {
+    const system = await systemPrompt();
 
     expect(system).toContain("ganar_musculo");
   });
 
-  it("cuando la IA genera, entonces se le prohíbe volver mi objetivo un paso de cocina", async () => {
-    // Dos recetas tenían "acompaña con arroz para completar los carbohidratos"
-    // COMO paso de la receta. Eso no es cocinar.
-    const system = await promptDeSistema();
+  it("when the AI generates, then it is forbidden to turn my goal into a cooking step", async () => {
+    // Two recipes had "serve with rice to complete the carbs" AS a recipe step.
+    // That is not cooking.
+    const system = await systemPrompt();
 
     expect(system).toContain("NUNCA lo conviertas en un paso de cocina");
   });
 
-  it("cuando la IA genera, entonces generar sigue siendo creativo", async () => {
+  it("when the AI generates, then generating stays creative", async () => {
     await generateRecipe([{ role: "user", content: "algo para la cena" }]);
 
-    // A diferencia de editar (0.2), generar se queda arriba, pero declarado.
+    // Unlike editing (0.2), generating stays high — but declared.
     expect(mockCreate.mock.calls[0][0].temperature).toBe(1.0);
   });
 
-  it("cuando la receta sale bien, entonces queda un borrador para recuperarla", async () => {
-    const r = await generateRecipe([{ role: "user", content: "algo para la cena" }]);
+  it("when the recipe comes out fine, then a draft is left to recover it", async () => {
+    const result = await generateRecipe([{ role: "user", content: "algo para la cena" }]);
 
-    expect(r.draftId).toBe("draft-nuevo");
+    expect(result.draftId).toBe("draft-nuevo");
   });
 });
 
-describe("Dado que tengo alergias declaradas", () => {
-  it("cuando se genera cualquier receta, entonces la alergia viaja como prohibición", async () => {
-    const system = await promptDeSistema();
+describe("Given I have declared allergies", () => {
+  it("when any recipe is generated, then the allergy travels as a prohibition", async () => {
+    const system = await systemPrompt();
 
     expect(system).toContain("maní");
     expect(system).toContain("NUNCA incluir");
   });
 });
 
-describe("Dado que la app aprendió qué ingredientes uso", () => {
-  it("cuando son genéricos como la sal y el ajo, entonces no se los presenta como mi firma", () => {
-    const bloque = buildMemoryBlock({
+describe("Given the app learned which ingredients I use", () => {
+  it("when they are generic like salt and garlic, then they are not sold as my signature", () => {
+    const block = buildMemoryBlock({
       ingredients: {
         sal: { score: 9, count: 9 },
         ajo: { score: 8, count: 8 },
@@ -149,34 +152,34 @@ describe("Dado que la app aprendió qué ingredientes uso", () => {
       },
     });
 
-    expect(bloque).toBe("");
+    expect(block).toBe("");
   });
 
-  it("cuando un ingrediente aparece en pocas recetas, entonces todavía no cuenta", () => {
-    const bloque = buildMemoryBlock({
+  it("when an ingredient shows up in few recipes, then it does not count yet", () => {
+    const block = buildMemoryBlock({
       ingredients: { zapallo: { score: 2, count: 2 } },
     });
 
-    expect(bloque).toBe("");
+    expect(block).toBe("");
   });
 
-  it("cuando un ingrediente de verdad se repite, entonces sí se le cuenta a la IA", () => {
-    const bloque = buildMemoryBlock({
+  it("when an ingredient genuinely repeats, then the AI is told about it", () => {
+    const block = buildMemoryBlock({
       ingredients: { zapallo: { score: 5, count: 5 } },
     });
 
-    expect(bloque).toContain("zapallo");
+    expect(block).toContain("zapallo");
   });
 });
 
-describe("Dado un perfil recién creado, sin nada configurado", () => {
-  it("cuando se genera, entonces el prompt no se rompe ni inventa restricciones", () => {
-    const system = buildSystemPrompt({
+describe("Given a brand-new profile with nothing configured", () => {
+  it("when generating, then the prompt neither breaks nor invents restrictions", () => {
+    const prompt = buildSystemPrompt({
       allergies: [], restrictions: [], dislikedIngredients: [],
       lovedIngredients: [], equipment: [], defaultServings: 2,
     });
 
-    expect(system).toContain("ninguna");
-    expect(system).toContain("utensilios básicos");
+    expect(prompt).toContain("ninguna");
+    expect(prompt).toContain("utensilios básicos");
   });
 });

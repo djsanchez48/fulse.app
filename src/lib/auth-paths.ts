@@ -1,4 +1,4 @@
-/** Rutas que se sirven sin sesion. Todo lo demas exige la cookie. */
+/** Routes served without a session. Everything else requires the cookie. */
 export const PUBLIC_PATHS = [
   "/acceso",
   "/manifest.json",
@@ -7,21 +7,21 @@ export const PUBLIC_PATHS = [
 ];
 
 /**
- * Solo archivos estaticos en la raiz, que es donde Next sirve /public.
- * Mirar la extension en cualquier ruta abria un bypass de sesion:
- * /api/recipes/<id>.png respondia 404 en vez de 401, y /recipes/x.png daba 200.
+ * Static files at the root only, which is where Next serves /public.
+ * Checking the extension on any path opened a session bypass:
+ * /api/recipes/<id>.png answered 404 instead of 401, and /recipes/x.png gave 200.
  */
 const ROOT_STATIC_FILE = /^\/[^/]+\.(svg|png|ico|woff2|webmanifest)$/;
 
 export function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return true;
   if (pathname.startsWith("/_next/")) return true;
-  // Endpoints propios de Auth.js (signin, callback, session, csrf, signout).
-  // Tienen que ser publicos o se bloquearia el login a si mismo; su seguridad
-  // la maneja Auth.js, y quien decide si entras es la allowlist del callback.
+  // Auth.js's own endpoints (signin, callback, session, csrf, signout).
+  // They have to be public or login would block itself; Auth.js handles their
+  // security, and what decides whether you get in is the callback's allowlist.
   if (pathname === "/api/auth" || pathname.startsWith("/api/auth/")) return true;
-  // Recetas compartidas por link. Solo este prefijo: la pagina es de solo
-  // lectura, con lista blanca de campos, y no dispara nada de IA.
+  // Recipes shared by link. This prefix only: the page is read-only, built from
+  // an allowlist of fields, and triggers nothing AI-related.
   if (pathname.startsWith("/r/")) return true;
   if (ROOT_STATIC_FILE.test(pathname)) return true;
   return false;

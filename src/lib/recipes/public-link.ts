@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 
 /**
- * 128 bits de entropia en base64url (~22 caracteres). Nunca se usa el id de la
- * receta: los cuid son enumerables por tiempo de creacion, el token no.
+ * 128 bits of entropy in base64url (~22 characters). The recipe id is never
+ * used: cuids are enumerable by creation time, this token is not.
  */
 export function generateShareToken(): string {
   return randomBytes(16).toString("base64url");
@@ -60,10 +60,10 @@ interface RecipeRow {
 }
 
 /**
- * Lista blanca: se arma campo por campo a proposito. Devolver el registro de
- * Prisma filtrarIa cookedCount, lastCookedAt, las colecciones y los ids —cuantas
- * veces cocinaste algo y como organizas tu cocina no le incumben a quien abre el
- * link—, y cualquier columna que agreguemos despues se publicaria sola.
+ * Allowlist: built field by field on purpose. Returning the Prisma record would
+ * leak cookedCount, lastCookedAt, the collections and the ids — how often you
+ * cooked something and how you organise your kitchen are none of the business of
+ * whoever opens the link — and any column added later would publish itself.
  */
 export function toPublicRecipe(recipe: RecipeRow): PublicRecipe {
   const analizada = recipe.nutriAnalyzedAt !== null;
@@ -83,7 +83,8 @@ export function toPublicRecipe(recipe: RecipeRow): PublicRecipe {
     cookTimeMinutes: recipe.cookTimeMinutes,
     servings: recipe.servings,
     tags: recipe.tags,
-    // Los nutricionales solo si ya se calcularon; si no, serian ceros enganosos.
+    // Nutrition only if it was actually computed; otherwise these would be
+    // misleading zeros.
     caloriesPerServing: analizada ? recipe.caloriesPerServing : null,
     proteinG: analizada ? recipe.proteinG : null,
     carbsG: analizada ? recipe.carbsG : null,

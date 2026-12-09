@@ -54,8 +54,8 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
   const [aiDiff, setAiDiff] = useState<RecipeDiff | null>(null);
-  const [aiPropuesta, setAiPropuesta] = useState<RecipeComparable | null>(null);
-  const [aiCompartida, setAiCompartida] = useState(false);
+  const [aiProposal, setAiProposal] = useState<RecipeComparable | null>(null);
+  const [aiShared, setAiShared] = useState(false);
   const [nutriLoading, setNutriLoading] = useState(false);
   const [nutriError, setNutriError] = useState(false);
 
@@ -78,8 +78,8 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
 
   const factor = recipe?.servings ? servings / recipe.servings : 1;
 
-  // Misma funcion que arma el texto a compartir: si divergen, lo compartido deja
-  // de coincidir con lo que el usuario ve en pantalla.
+  // The same function that builds the share text: if they diverge, what gets
+  // shared stops matching what the user sees on screen.
   function formatQuantity(ing: IngredientDetail): string {
     return formatScaledQuantity(ing, factor);
   }
@@ -151,9 +151,9 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
     setSaveState("idle");
   }
 
-  async function pedirAjusteIA() {
+  async function requestAiAdjustment() {
     if (!recipe || !aiPrompt.trim()) return;
-    setAiLoading(true); setAiError(""); setAiDiff(null); setAiPropuesta(null);
+    setAiLoading(true); setAiError(""); setAiDiff(null); setAiProposal(null);
     try {
       const res = await fetch(`/api/recipes/${recipe.id}/adjust`, {
         method: "POST",
@@ -163,8 +163,8 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
       const data = await res.json();
       if (!res.ok) { setAiError(data.error ?? t("ai_edit.error")); return; }
       setAiDiff(data.diff);
-      setAiPropuesta(data.propuesta);
-      setAiCompartida(!!data.compartida);
+      setAiProposal(data.propuesta);
+      setAiShared(!!data.compartida);
     } catch {
       setAiError(t("ai_edit.error"));
     } finally {
@@ -172,27 +172,27 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
     }
   }
 
-  // Aplicar reutiliza el PATCH que ya existe: el endpoint de IA solo propone.
-  async function aplicarAjusteIA() {
-    if (!aiPropuesta) return;
+  // Applying reuses the existing PATCH: the AI endpoint only proposes.
+  async function applyAiAdjustment() {
+    if (!aiProposal) return;
     await handleEditSave({
-      title: aiPropuesta.title,
-      description: aiPropuesta.description ?? "",
-      prepTimeMinutes: aiPropuesta.prepTimeMinutes ?? 0,
-      cookTimeMinutes: aiPropuesta.cookTimeMinutes ?? 0,
-      servings: aiPropuesta.servings ?? 2,
-      tags: aiPropuesta.tags,
-      steps: aiPropuesta.steps,
-      ingredients: aiPropuesta.ingredients.map((i) => ({
-        name: i.nombre, quantity: i.quantity, unit: i.unit,
+      title: aiProposal.title,
+      description: aiProposal.description ?? "",
+      prepTimeMinutes: aiProposal.prepTimeMinutes ?? 0,
+      cookTimeMinutes: aiProposal.cookTimeMinutes ?? 0,
+      servings: aiProposal.servings ?? 2,
+      tags: aiProposal.tags,
+      steps: aiProposal.steps,
+      ingredients: aiProposal.ingredients.map((i) => ({
+        name: i.name, quantity: i.quantity, unit: i.unit,
         quantityText: i.quantityText, note: i.note,
       })),
     } as GeneratedRecipe);
-    descartarAjusteIA();
+    discardAiAdjustment();
   }
 
-  function descartarAjusteIA() {
-    setAiDiff(null); setAiPropuesta(null); setAiPrompt(""); setAiError("");
+  function discardAiAdjustment() {
+    setAiDiff(null); setAiProposal(null); setAiPrompt(""); setAiError("");
   }
 
   /** Comparte el link. Asume que ya existe o acaba de crearse. */
@@ -205,7 +205,7 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
         await navigator.share({ title: recipe.title, url });
         return;
       } catch (e) {
-        // Cancelar la hoja nativa no es un error.
+        // Dismissing the native sheet is not an error.
         if (e instanceof DOMException && e.name === "AbortError") return;
       }
     }
@@ -232,8 +232,9 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
     }
   }
 
-  // Compartir ES publicar: si aun no hay link, se pide confirmacion explicita
-  // una sola vez por receta. Repetirla en cada compartida la volveria ruido.
+  // Sharing IS publishing: if there is no link yet, ask for explicit
+  // confirmation once per recipe. Asking on every share would turn it into
+  // noise the user clicks through.
   async function handleShare() {
     if (shareUrlState) { await compartirUrl(shareUrlState); return; }
     setConfirmShare(true);
@@ -269,10 +270,10 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
   }
 
   /**
-   * La nutricion se calcula SOLO cuando el usuario la pide, no al generar la
-   * receta: decision de David, para no gastar tokens en los macros de recetas
-   * que nunca va a mirar. La ruta /analyze cachea con nutriAnalyzedAt, asi que
-   * volver a entrar no vuelve a cobrar.
+   * Nutrition is computed ONLY when the user asks for it, not when the recipe is
+   * generated: David's decision, to avoid spending tokens on the macros of
+   * recipes he will never look at. The /analyze route caches via nutriAnalyzedAt,
+   * so coming back does not charge again.
    */
   async function handleAnalyze(force = false) {
     if (!recipe) return;
@@ -328,8 +329,8 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
               <div className="flex gap-2">
                 <Input value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)}
                   placeholder={t("ai_edit.placeholder")} disabled={aiLoading}
-                  onKeyDown={(e) => { if (e.key === "Enter") pedirAjusteIA(); }} />
-                <Button size="sm" onClick={pedirAjusteIA} disabled={aiLoading || !aiPrompt.trim()}>
+                  onKeyDown={(e) => { if (e.key === "Enter") requestAiAdjustment(); }} />
+                <Button size="sm" onClick={requestAiAdjustment} disabled={aiLoading || !aiPrompt.trim()}>
                   {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("ai_edit.cta")}
                 </Button>
               </div>
@@ -339,51 +340,51 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
 
           {aiError && <p className="mt-2 text-xs text-red-500">{aiError}</p>}
 
-          {/* El diff: nunca se guarda sin que lo veas. */}
+          {/* The diff: nothing is ever saved without the user seeing it first. */}
           {aiDiff && (
             <div className="space-y-3 text-xs">
-              {aiCompartida && (
+              {aiShared && (
                 <p className="rounded-2xl bg-orange-50 p-2.5 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400">
                   {t("ai_edit.shared_warning")}
                 </p>
               )}
 
-              {aiDiff.sinCambios && <p className="text-zinc-500">{t("ai_edit.no_changes")}</p>}
+              {aiDiff.unchanged && <p className="text-zinc-500">{t("ai_edit.no_changes")}</p>}
 
-              {aiDiff.campos.length > 0 && (
+              {aiDiff.fields.length > 0 && (
                 <div>
                   <p className="mb-1 font-medium">{t("ai_edit.fields")}</p>
-                  {aiDiff.campos.map((c) => (
-                    <p key={c.campo} className="text-zinc-600 dark:text-zinc-400">
-                      {c.campo}: <span className="line-through opacity-60">{c.antes}</span> → <span className="text-zinc-900 dark:text-zinc-100">{c.despues}</span>
+                  {aiDiff.fields.map((c) => (
+                    <p key={c.field} className="text-zinc-600 dark:text-zinc-400">
+                      {c.field}: <span className="line-through opacity-60">{c.before}</span> → <span className="text-zinc-900 dark:text-zinc-100">{c.after}</span>
                     </p>
                   ))}
                 </div>
               )}
 
-              {aiDiff.ingredientes.length > 0 && (
+              {aiDiff.ingredients.length > 0 && (
                 <div>
                   <p className="mb-1 font-medium">{t("ai_edit.ingredients")}</p>
-                  {aiDiff.ingredientes.map((i, k) => (
+                  {aiDiff.ingredients.map((i, k) => (
                     <p key={k} className="text-zinc-600 dark:text-zinc-400">
-                      {i.tipo === "agregado" && <span className="text-green-600 dark:text-green-400">+ {i.nombre} ({i.despues})</span>}
-                      {i.tipo === "eliminado" && <span className="text-red-600 dark:text-red-400">− {i.nombre}</span>}
-                      {i.tipo === "modificado" && <>{i.nombre}: <span className="line-through opacity-60">{i.antes}</span> → <span className="text-zinc-900 dark:text-zinc-100">{i.despues}</span></>}
+                      {i.type === "added" && <span className="text-green-600 dark:text-green-400">+ {i.name} ({i.after})</span>}
+                      {i.type === "removed" && <span className="text-red-600 dark:text-red-400">− {i.name}</span>}
+                      {i.type === "modified" && <>{i.name}: <span className="line-through opacity-60">{i.before}</span> → <span className="text-zinc-900 dark:text-zinc-100">{i.after}</span></>}
                     </p>
                   ))}
                 </div>
               )}
 
-              {aiDiff.pasos.length > 0 && (
+              {aiDiff.steps.length > 0 && (
                 <div>
                   <p className="mb-1 font-medium">{t("ai_edit.steps")}</p>
-                  {aiDiff.pasos.map((p, k) => (
+                  {aiDiff.steps.map((p, k) => (
                     <div key={k} className="mb-1.5 text-zinc-600 dark:text-zinc-400">
-                      <span className="font-medium">#{p.numero} </span>
-                      {p.tipo === "agregado" && <span className="text-green-600 dark:text-green-400">+ {p.despues}</span>}
-                      {p.tipo === "eliminado" && <span className="text-red-600 dark:text-red-400 line-through">{p.antes}</span>}
-                      {p.tipo === "modificado" && (
-                        <><span className="block line-through opacity-60">{p.antes}</span><span className="block text-zinc-900 dark:text-zinc-100">{p.despues}</span></>
+                      <span className="font-medium">#{p.number} </span>
+                      {p.type === "added" && <span className="text-green-600 dark:text-green-400">+ {p.after}</span>}
+                      {p.type === "removed" && <span className="text-red-600 dark:text-red-400 line-through">{p.before}</span>}
+                      {p.type === "modified" && (
+                        <><span className="block line-through opacity-60">{p.before}</span><span className="block text-zinc-900 dark:text-zinc-100">{p.after}</span></>
                       )}
                     </div>
                   ))}
@@ -391,10 +392,10 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
               )}
 
               <div className="flex gap-2 pt-1">
-                <Button size="sm" className="flex-1" onClick={aplicarAjusteIA} disabled={aiDiff.sinCambios || saveState === "saving"}>
+                <Button size="sm" className="flex-1" onClick={applyAiAdjustment} disabled={aiDiff.unchanged || saveState === "saving"}>
                   {t("ai_edit.apply")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={descartarAjusteIA}>{t("ai_edit.discard")}</Button>
+                <Button size="sm" variant="outline" onClick={discardAiAdjustment}>{t("ai_edit.discard")}</Button>
               </div>
             </div>
           )}
@@ -525,8 +526,8 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ id: str
         </div>
       )}
 
-      {/* Link activo: verlo, copiarlo y poder revocarlo. Sin esto, revocar seria
-          una funcion que existe pero no se puede usar. */}
+      {/* Active link: see it, copy it, revoke it. Without this, revoking would be
+          a feature that exists but cannot be reached. */}
       {shareUrlState && !confirmShare && (
         <div className="mt-4 rounded-2xl border border-line p-3">
           <div className="flex items-center gap-2">

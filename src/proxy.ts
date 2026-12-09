@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isPublicPath } from "@/lib/auth-paths";
 
-// Next 16 renombro `middleware.ts` a `proxy.ts`: con el nombre viejo el archivo
-// deja de ejecutarse y la app queda sin autenticacion, sin ningun error visible.
-// Debe vivir al nivel de app/ (o sea src/), no en la raiz del repo.
+// Next 16 renamed `middleware.ts` to `proxy.ts`: under the old name the file
+// simply stops running and the app is left with no authentication at all, with
+// no visible error. It must live at the app/ level (i.e. src/), not at the repo
+// root.
 export const proxy = auth((request) => {
   const { pathname } = request.nextUrl;
   if (isPublicPath(pathname)) return NextResponse.next();

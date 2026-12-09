@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { diffRecipes, type RecipeComparable, type DiffIngrediente } from "@/lib/recipes/diff";
+import { diffRecipes, type RecipeComparable, type DiffIngredient } from "@/lib/recipes/diff";
 
-const ing = (nombre: string, over: Partial<DiffIngrediente> = {}): DiffIngrediente => ({
-  nombre, quantity: null, unit: null, quantityText: null, note: null, ...over,
+const ing = (name: string, over: Partial<DiffIngredient> = {}): DiffIngredient => ({
+  name, quantity: null, unit: null, quantityText: null, note: null, ...over,
 });
 
 const base = (over: Partial<RecipeComparable> = {}): RecipeComparable => ({
@@ -17,114 +17,114 @@ const base = (over: Partial<RecipeComparable> = {}): RecipeComparable => ({
   ...over,
 });
 
-describe("diffRecipes — sin cambios", () => {
-  it("detecta que no cambió nada", () => {
+describe("diffRecipes — no changes", () => {
+  it("detects that nothing changed", () => {
     const d = diffRecipes(base(), base());
-    expect(d.sinCambios).toBe(true);
-    expect(d.campos).toHaveLength(0);
-    expect(d.pasos).toHaveLength(0);
-    expect(d.ingredientes).toHaveLength(0);
+    expect(d.unchanged).toBe(true);
+    expect(d.fields).toHaveLength(0);
+    expect(d.steps).toHaveLength(0);
+    expect(d.ingredients).toHaveLength(0);
   });
 });
 
-describe("diffRecipes — campos simples", () => {
-  it("detecta cambio de título", () => {
+describe("diffRecipes — simple fields", () => {
+  it("detects a title change", () => {
     const d = diffRecipes(base(), base({ title: "Pasta al pesto sin gluten" }));
-    expect(d.campos).toEqual([
-      { campo: "Título", antes: "Pasta al pesto", despues: "Pasta al pesto sin gluten" },
+    expect(d.fields).toEqual([
+      { field: "Título", before: "Pasta al pesto", after: "Pasta al pesto sin gluten" },
     ]);
-    expect(d.sinCambios).toBe(false);
+    expect(d.unchanged).toBe(false);
   });
 
-  it("detecta cambio de porciones y tiempos", () => {
+  it("detects servings and time changes", () => {
     const d = diffRecipes(base(), base({ servings: 4, cookTimeMinutes: 25 }));
-    const campos = d.campos.map((c) => c.campo);
-    expect(campos).toContain("Porciones");
-    expect(campos).toContain("Cocción (min)");
+    const fields = d.fields.map((c) => c.field);
+    expect(fields).toContain("Porciones");
+    expect(fields).toContain("Cocción (min)");
   });
 
-  it("muestra un guion cuando un campo pasa a vacío", () => {
+  it("shows a dash when a field becomes empty", () => {
     const d = diffRecipes(base(), base({ description: null }));
-    expect(d.campos[0]).toEqual({ campo: "Descripción", antes: "Rica y rápida", despues: "—" });
+    expect(d.fields[0]).toEqual({ field: "Descripción", before: "Rica y rápida", after: "—" });
   });
 });
 
-describe("diffRecipes — pasos", () => {
-  it("detecta un paso modificado", () => {
+describe("diffRecipes — steps", () => {
+  it("detects a modified step", () => {
     const d = diffRecipes(base(), base({
       steps: ["Hervir el agua", "Cocinar la pasta 8 minutos", "Mezclar con pesto"],
     }));
-    expect(d.pasos).toEqual([
-      { tipo: "modificado", numero: 2, antes: "Cocinar la pasta", despues: "Cocinar la pasta 8 minutos" },
+    expect(d.steps).toEqual([
+      { type: "modified", number: 2, before: "Cocinar la pasta", after: "Cocinar la pasta 8 minutos" },
     ]);
   });
 
-  it("detecta un paso agregado al final", () => {
+  it("detects a step added at the end", () => {
     const d = diffRecipes(base(), base({
       steps: [...base().steps, "Servir caliente"],
     }));
-    expect(d.pasos).toEqual([{ tipo: "agregado", numero: 4, despues: "Servir caliente" }]);
+    expect(d.steps).toEqual([{ type: "added", number: 4, after: "Servir caliente" }]);
   });
 
-  it("detecta un paso eliminado", () => {
+  it("detects a removed step", () => {
     const d = diffRecipes(base(), base({ steps: ["Hervir el agua", "Cocinar la pasta"] }));
-    expect(d.pasos).toEqual([{ tipo: "eliminado", numero: 3, antes: "Mezclar con pesto" }]);
+    expect(d.steps).toEqual([{ type: "removed", number: 3, before: "Mezclar con pesto" }]);
   });
 });
 
-describe("diffRecipes — ingredientes", () => {
-  it("detecta uno agregado", () => {
+describe("diffRecipes — ingredients", () => {
+  it("detects one added", () => {
     const d = diffRecipes(base(), base({
       ingredients: [...base().ingredients, ing("albahaca", { quantity: 20, unit: "g" })],
     }));
-    expect(d.ingredientes).toEqual([
-      { tipo: "agregado", nombre: "albahaca", despues: "20 g" },
+    expect(d.ingredients).toEqual([
+      { type: "added", name: "albahaca", after: "20 g" },
     ]);
   });
 
-  it("detecta uno eliminado", () => {
+  it("detects one removed", () => {
     const d = diffRecipes(base(), base({
       ingredients: [ing("pasta", { quantity: 200, unit: "g" })],
     }));
-    expect(d.ingredientes).toEqual([
-      { tipo: "eliminado", nombre: "sal", antes: "al gusto" },
+    expect(d.ingredients).toEqual([
+      { type: "removed", name: "sal", before: "al gusto" },
     ]);
   });
 
-  it("detecta un cambio de cantidad", () => {
+  it("detects a quantity change", () => {
     const d = diffRecipes(base(), base({
       ingredients: [ing("pasta", { quantity: 400, unit: "g" }), ing("sal", { quantityText: "al gusto" })],
     }));
-    expect(d.ingredientes).toEqual([
-      { tipo: "modificado", nombre: "pasta", antes: "200 g", despues: "400 g" },
+    expect(d.ingredients).toEqual([
+      { type: "modified", name: "pasta", before: "200 g", after: "400 g" },
     ]);
   });
 
-  it("empareja por nombre aunque cambie mayúsculas o puntuación", () => {
+  it("matches by name even when case or punctuation changes", () => {
     const d = diffRecipes(base(), base({
       ingredients: [ing("PASTA", { quantity: 200, unit: "g" }), ing("sal", { quantityText: "al gusto" })],
     }));
-    expect(d.ingredientes).toHaveLength(0);
+    expect(d.ingredients).toHaveLength(0);
   });
 
-  it("detecta una nota añadida al ingrediente", () => {
+  it("detects a note added to the ingredient", () => {
     const d = diffRecipes(base(), base({
       ingredients: [ing("pasta", { quantity: 200, unit: "g", note: "sin gluten" }), ing("sal", { quantityText: "al gusto" })],
     }));
-    expect(d.ingredientes[0]).toEqual({
-      tipo: "modificado", nombre: "pasta", antes: "200 g", despues: "200 g (sin gluten)",
+    expect(d.ingredients[0]).toEqual({
+      type: "modified", name: "pasta", before: "200 g", after: "200 g (sin gluten)",
     });
   });
 });
 
-describe("diffRecipes — caso real: doblar porciones", () => {
-  it("reporta porciones y cantidades, no los pasos", () => {
+describe("diffRecipes — real case: doubling the servings", () => {
+  it("reports servings and quantities, not the steps", () => {
     const d = diffRecipes(base(), base({
       servings: 4,
       ingredients: [ing("pasta", { quantity: 400, unit: "g" }), ing("sal", { quantityText: "al gusto" })],
     }));
-    expect(d.campos.map((c) => c.campo)).toEqual(["Porciones"]);
-    expect(d.pasos).toHaveLength(0);
-    expect(d.ingredientes).toHaveLength(1);
+    expect(d.fields.map((c) => c.field)).toEqual(["Porciones"]);
+    expect(d.steps).toHaveLength(0);
+    expect(d.ingredients).toHaveLength(1);
   });
 });

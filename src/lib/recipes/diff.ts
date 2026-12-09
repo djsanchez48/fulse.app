@@ -1,7 +1,7 @@
 import { normalizeIngredientName } from "./edit";
 
-export interface DiffIngrediente {
-  nombre: string;
+export interface DiffIngredient {
+  name: string;
   quantity: number | null;
   unit: string | null;
   quantityText: string | null;
@@ -16,98 +16,102 @@ export interface RecipeComparable {
   servings: number | null;
   tags: string[];
   steps: string[];
-  ingredients: DiffIngrediente[];
+  ingredients: DiffIngredient[];
 }
 
-export type TipoCambio = "agregado" | "eliminado" | "modificado";
+export type ChangeType = "added" | "removed" | "modified";
 
-export interface CambioCampo { campo: string; antes: string; despues: string }
-export interface CambioPaso { tipo: TipoCambio; numero: number; antes?: string; despues?: string }
-export interface CambioIngrediente { tipo: TipoCambio; nombre: string; antes?: string; despues?: string }
+export interface FieldChange { field: string; before: string; after: string }
+export interface StepChange { type: ChangeType; number: number; before?: string; after?: string }
+export interface IngredientChange { type: ChangeType; name: string; before?: string; after?: string }
 
 export interface RecipeDiff {
-  campos: CambioCampo[];
-  pasos: CambioPaso[];
-  ingredientes: CambioIngrediente[];
-  sinCambios: boolean;
+  fields: FieldChange[];
+  steps: StepChange[];
+  ingredients: IngredientChange[];
+  unchanged: boolean;
 }
 
-function texto(v: string | number | null | undefined): string {
+function display(v: string | number | null | undefined): string {
   if (v === null || v === undefined || v === "") return "—";
   return String(v);
 }
 
-function describirIngrediente(i: DiffIngrediente): string {
+function describeIngredient(i: DiffIngredient): string {
   if (i.quantity != null) return `${i.quantity}${i.unit ? ` ${i.unit}` : ""}${i.note ? ` (${i.note})` : ""}`;
   if (i.quantityText) return `${i.quantityText}${i.note ? ` (${i.note})` : ""}`;
   return i.note ? `(${i.note})` : "—";
 }
 
 /**
- * Compara la receta actual contra la propuesta por la IA, para mostrarla antes
- * de guardar. Sin esto se pisaria a ciegas una receta ya afinada a mano —y que
- * ademas puede estar publicada por link—.
+ * Compares the user's current recipe against the one the AI proposes, so the
+ * change can be shown before saving. Without this, a recipe the user already
+ * tuned by hand — and that may be published through a public link — would be
+ * overwritten blind.
  *
- * Los pasos se emparejan por posicion: cubre bien el caso dominante (la IA
- * reescribe pasos manteniendo el orden). Si inserta uno en el medio, los
- * siguientes se veran como "modificado"; el texto final que se muestra sigue
- * siendo correcto, solo es mas ruidoso.
+ * Steps are paired by position: that covers the dominant case well (the AI
+ * rewrites steps while keeping their order). If it inserts one in the middle,
+ * the following ones show up as "modified"; the text shown is still correct,
+ * just noisier.
+ *
+ * Note: the field labels below are user-visible and stay in Spanish. They are
+ * hardcoded rather than going through t(), which breaks rule #1 — pending.
  */
-export function diffRecipes(actual: RecipeComparable, propuesta: RecipeComparable): RecipeDiff {
-  const campos: CambioCampo[] = [];
+export function diffRecipes(current: RecipeComparable, proposed: RecipeComparable): RecipeDiff {
+  const fields: FieldChange[] = [];
 
-  const escalares: [string, unknown, unknown][] = [
-    ["Título", actual.title, propuesta.title],
-    ["Descripción", actual.description, propuesta.description],
-    ["Preparación (min)", actual.prepTimeMinutes, propuesta.prepTimeMinutes],
-    ["Cocción (min)", actual.cookTimeMinutes, propuesta.cookTimeMinutes],
-    ["Porciones", actual.servings, propuesta.servings],
-    ["Tags", actual.tags.join(", "), propuesta.tags.join(", ")],
+  const scalarFields: [string, unknown, unknown][] = [
+    ["Título", current.title, proposed.title],
+    ["Descripción", current.description, proposed.description],
+    ["Preparación (min)", current.prepTimeMinutes, proposed.prepTimeMinutes],
+    ["Cocción (min)", current.cookTimeMinutes, proposed.cookTimeMinutes],
+    ["Porciones", current.servings, proposed.servings],
+    ["Tags", current.tags.join(", "), proposed.tags.join(", ")],
   ];
 
-  for (const [campo, antes, despues] of escalares) {
-    const a = texto(antes as string | number | null);
-    const d = texto(despues as string | number | null);
-    if (a !== d) campos.push({ campo, antes: a, despues: d });
+  for (const [field, before, after] of scalarFields) {
+    const a = display(before as string | number | null);
+    const d = display(after as string | number | null);
+    if (a !== d) fields.push({ field, before: a, after: d });
   }
 
-  const pasos: CambioPaso[] = [];
-  const maxPasos = Math.max(actual.steps.length, propuesta.steps.length);
-  for (let i = 0; i < maxPasos; i++) {
-    const antes = actual.steps[i];
-    const despues = propuesta.steps[i];
-    if (antes === despues) continue;
-    if (antes === undefined) pasos.push({ tipo: "agregado", numero: i + 1, despues });
-    else if (despues === undefined) pasos.push({ tipo: "eliminado", numero: i + 1, antes });
-    else pasos.push({ tipo: "modificado", numero: i + 1, antes, despues });
+  const steps: StepChange[] = [];
+  const maxSteps = Math.max(current.steps.length, proposed.steps.length);
+  for (let i = 0; i < maxSteps; i++) {
+    const before = current.steps[i];
+    const after = proposed.steps[i];
+    if (before === after) continue;
+    if (before === undefined) steps.push({ type: "added", number: i + 1, after });
+    else if (after === undefined) steps.push({ type: "removed", number: i + 1, before });
+    else steps.push({ type: "modified", number: i + 1, before, after });
   }
 
-  // Los ingredientes se emparejan por nombre normalizado: el nombre es su identidad.
-  const ingredientes: CambioIngrediente[] = [];
-  const porNombreActual = new Map(actual.ingredients.map((i) => [normalizeIngredientName(i.nombre), i]));
-  const porNombrePropuesta = new Map(propuesta.ingredients.map((i) => [normalizeIngredientName(i.nombre), i]));
+  // Ingredients are paired by normalized name: the name is their identity.
+  const ingredients: IngredientChange[] = [];
+  const currentByName = new Map(current.ingredients.map((i) => [normalizeIngredientName(i.name), i]));
+  const proposedByName = new Map(proposed.ingredients.map((i) => [normalizeIngredientName(i.name), i]));
 
-  for (const [clave, prop] of porNombrePropuesta) {
-    const act = porNombreActual.get(clave);
-    if (!act) {
-      ingredientes.push({ tipo: "agregado", nombre: prop.nombre, despues: describirIngrediente(prop) });
+  for (const [key, prop] of proposedByName) {
+    const cur = currentByName.get(key);
+    if (!cur) {
+      ingredients.push({ type: "added", name: prop.name, after: describeIngredient(prop) });
     } else {
-      const a = describirIngrediente(act);
-      const d = describirIngrediente(prop);
-      if (a !== d) ingredientes.push({ tipo: "modificado", nombre: prop.nombre, antes: a, despues: d });
+      const a = describeIngredient(cur);
+      const d = describeIngredient(prop);
+      if (a !== d) ingredients.push({ type: "modified", name: prop.name, before: a, after: d });
     }
   }
 
-  for (const [clave, act] of porNombreActual) {
-    if (!porNombrePropuesta.has(clave)) {
-      ingredientes.push({ tipo: "eliminado", nombre: act.nombre, antes: describirIngrediente(act) });
+  for (const [key, cur] of currentByName) {
+    if (!proposedByName.has(key)) {
+      ingredients.push({ type: "removed", name: cur.name, before: describeIngredient(cur) });
     }
   }
 
   return {
-    campos,
-    pasos,
-    ingredientes,
-    sinCambios: campos.length === 0 && pasos.length === 0 && ingredientes.length === 0,
+    fields,
+    steps,
+    ingredients,
+    unchanged: fields.length === 0 && steps.length === 0 && ingredients.length === 0,
   };
 }

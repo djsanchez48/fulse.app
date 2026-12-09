@@ -59,12 +59,35 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `tests/*.test.ts` — **unitarios**, organizados por función (`formatIngredientLine`,
   `diffRecipes`). Prueban una pieza aislada.
-- `tests/comportamiento/*.spec.ts` — **comportamiento (BDD)**, organizados por lo que
-  hace el usuario. `describe` abre con **"Dado que…"** y cada `it` dice
-  **"cuando… entonces…"**, en español. Prueban un flujo, no una función.
+- `tests/behavior/*.spec.ts` — **comportamiento (BDD)**, organizados por lo que
+  hace el usuario. `describe` abre con **"Given…"** y cada `it` dice
+  **"when… then…"**. Prueban un flujo, no una función.
   Solo estos: `npm run test:bdd`.
-- Cuando arregles un bug que el usuario vio, el test va en `tests/comportamiento/`
+- Cuando arregles un bug que el usuario vio, el test va en `tests/behavior/`
   descrito como él lo vivió, no como una aserción sobre la función que tocaste.
 - Si un comportamiento no se puede probar porque vive dentro de un componente,
   **sacá la regla a una función pura** y probá esa (ver `src/lib/recipes/save.ts`).
 - Un spec que no falla cuando rompés el código a propósito no sirve: verificalo.
+
+## Regla #8: El código va en inglés, la app en español
+
+Decisión de David, 2026-12-08. El repo tenía las dos cosas mezcladas.
+
+**En inglés, siempre:** nombres de variables, funciones, tipos, archivos y carpetas;
+comentarios; descripciones de tests (`describe` / `it`); mensajes de commit nuevos no,
+esos siguen en español.
+
+**En español, a propósito — no "arreglar":**
+
+- Los textos de `src/lib/i18n.ts`. Son la UI, y la UI es en español.
+- **Los prompts de IA.** Están en español porque le piden al modelo recetas en español.
+  Traducirlos cambia lo que genera, no es un cambio cosmético.
+- Los ejemplos dentro de comentarios que muestran lo que el usuario escribe de verdad
+  (`200 g de pasta`, `sal — al gusto`).
+- Las etiquetas visibles del diff (`"Título"`, `"Porciones"`) y los mensajes de error
+  de las API routes: el usuario los ve. Deberían pasar por `t()` — ver deuda abajo.
+- `docs/*.md` y la ruta `/acceso`: documentación para David y una URL ya en uso.
+
+**Deuda conocida:** 42 mensajes de error hardcodeados en español en `src/app/api/` y
+las etiquetas del diff en `src/lib/recipes/diff.ts` violan la regla #1 desde antes de
+esto. Pendiente pasarlos por `t()`; traducirlos a inglés sería peor que dejarlos.

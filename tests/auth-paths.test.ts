@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { isPublicPath } from "@/lib/auth-paths";
 
-describe("isPublicPath — rutas que deben ser públicas", () => {
-  it("deja pasar la pantalla de acceso", () => {
+describe("isPublicPath — routes that must be public", () => {
+  it("lets the sign-in screen through", () => {
     expect(isPublicPath("/acceso")).toBe(true);
   });
 
-  it("deja pasar los endpoints de Auth.js (si no, el login se bloquea a sí mismo)", () => {
+  it("lets the Auth.js endpoints through (otherwise login blocks itself)", () => {
     for (const p of [
       "/api/auth/signin",
       "/api/auth/signin/google",
@@ -20,7 +20,7 @@ describe("isPublicPath — rutas que deben ser públicas", () => {
     }
   });
 
-  it("deja pasar lo que necesita la PWA", () => {
+  it("lets through what the PWA needs", () => {
     expect(isPublicPath("/manifest.json")).toBe(true);
     expect(isPublicPath("/sw.js")).toBe(true);
     expect(isPublicPath("/favicon.ico")).toBe(true);
@@ -28,62 +28,62 @@ describe("isPublicPath — rutas que deben ser públicas", () => {
     expect(isPublicPath("/icon-512.png")).toBe(true);
   });
 
-  it("deja pasar los assets de Next", () => {
+  it("lets the Next assets through", () => {
     expect(isPublicPath("/_next/static/chunks/main.js")).toBe(true);
   });
 });
 
-describe("isPublicPath — bypass por extensión (regresión)", () => {
-  // Antes se miraba la extension en cualquier ruta: /api/recipes/x.png
-  // respondia 404 en vez de 401 porque el middleware ni corria.
-  it("NO deja pasar rutas de API con extensión de imagen", () => {
+describe("isPublicPath — extension bypass (regression)", () => {
+  // The extension used to be checked on any path: /api/recipes/x.png answered
+  // 404 instead of 401 because the middleware never even ran.
+  it("does NOT let API routes with an image extension through", () => {
     expect(isPublicPath("/api/recipes/abc.png")).toBe(false);
     expect(isPublicPath("/api/recipes/abc.svg")).toBe(false);
     expect(isPublicPath("/api/profile/x.ico")).toBe(false);
     expect(isPublicPath("/api/ai/vision.woff2")).toBe(false);
   });
 
-  it("NO deja pasar páginas con extensión de imagen", () => {
+  it("does NOT let pages with an image extension through", () => {
     expect(isPublicPath("/recipes/abc.png")).toBe(false);
     expect(isPublicPath("/settings/x.svg")).toBe(false);
   });
 
-  it("NO deja pasar rutas anidadas que imitan un archivo estático", () => {
+  it("does NOT let nested routes that mimic a static file through", () => {
     expect(isPublicPath("/a/b/c.png")).toBe(false);
   });
 });
 
-describe("isPublicPath — rutas protegidas", () => {
-  it("exige sesión en las rutas normales", () => {
+describe("isPublicPath — protected routes", () => {
+  it("requires a session on ordinary routes", () => {
     for (const p of ["/", "/recipes", "/recipes/abc", "/settings", "/pantry", "/memoria"]) {
       expect(isPublicPath(p), p).toBe(false);
     }
   });
 
-  it("exige sesión en toda la API salvo el prefijo de Auth.js", () => {
+  it("requires a session across the API except the Auth.js prefix", () => {
     for (const p of ["/api/recipes", "/api/drafts", "/api/profile", "/api/ai/vision", "/api/ai/ocr-recipe"]) {
       expect(isPublicPath(p), p).toBe(false);
     }
   });
 
-  it("no confunde una ruta que solo empieza parecido a /api/auth", () => {
+  it("does not confuse a route that merely starts like /api/auth", () => {
     expect(isPublicPath("/api/authorize")).toBe(false);
     expect(isPublicPath("/api/auth-bypass")).toBe(false);
   });
 });
 
-describe("isPublicPath — recetas compartidas por link", () => {
-  it("deja pasar la página pública de una receta", () => {
+describe("isPublicPath — recipes shared by link", () => {
+  it("lets a recipe public page through", () => {
     expect(isPublicPath("/r/AbC123_xyz-456")).toBe(true);
   });
 
-  it("abrir /r/ NO abre nada más", () => {
+  it("opening /r/ does NOT open anything else", () => {
     for (const p of [
-      "/recipes",              // mis recetas sigue privada
+      "/recipes",              // my recipes stays private
       "/recipes/abc",
-      "/rx/abc",               // prefijo parecido
+      "/rx/abc",               // look-alike prefix
       "/recetas/abc",
-      "/api/recipes",          // la API sigue cerrada
+      "/api/recipes",          // the API stays closed
       "/api/recipes/abc/share",
       "/api/ai/generate",      // la IA nunca se abre: cuesta dinero
       "/r",                    // sin token no hay nada que mostrar

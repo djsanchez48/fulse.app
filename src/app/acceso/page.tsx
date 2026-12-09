@@ -11,14 +11,15 @@ function AccesoForm() {
   const searchParams = useSearchParams();
   const { t } = useI18n();
 
-  // Solo rutas internas: `next` termina en un redirect, asi que una URL externa
-  // o `javascript:` seria un open redirect.
+  // Internal routes only: `next` ends up in a redirect, so an external URL or
+  // a `javascript:` one would be an open redirect.
   const rawNext = searchParams.get("next") ?? "/";
   const next = /^\/(?!\/)/.test(rawNext) ? rawNext : "/";
 
-  // Auth.js manda aqui con ?error= por motivos muy distintos. Solo AccessDenied
-  // significa que la allowlist rechazo la cuenta; tratar todo como rechazo hacia
-  // que un fallo tecnico (ej. invalid_grant) acusara al usuario de no tener permiso.
+  // Auth.js sends us here with ?error= for very different reasons. Only
+  // AccessDenied means the allowlist rejected the account; treating everything
+  // as a rejection made a technical failure (e.g. invalid_grant) accuse the user
+  // of not having permission.
   const error = searchParams.get("error");
   const rechazado = error === "AccessDenied";
   const falloTecnico = error !== null && !rechazado;

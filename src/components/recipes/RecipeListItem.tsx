@@ -21,8 +21,8 @@ export function RecipeListItem({ recipe }: RecipeListItemProps) {
 
   return (
     <Link href={`/recipes/${recipe.id}`}>
-      {/* Sin borde: el hover se siente como que la tarjeta se levanta, no como
-          que se le pinta el contorno. */}
+      {/* No border: on hover the card should feel like it lifts, not like its
+          outline gets painted in. */}
       <Card className="group transition-shadow hover:shadow-md">
         <CardContent className="p-4">
           <div className="flex items-start justify-between gap-2">

@@ -15,10 +15,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     /**
-     * Unica puerta de entrada a la app. Sin esto cualquier persona con una
-     * cuenta de Google entraria: el proveedor solo prueba QUIEN eres, no que
-     * tengas permiso. Google ya verifico el correo, pero `email_verified` se
-     * revisa igual para no confiar en un perfil sin confirmar.
+     * The app's only front door. Without this, anyone with a Google account
+     * would get in: the provider only proves WHO you are, not that you are
+     * allowed. Google has already verified the address, but `email_verified` is
+     * checked anyway so an unconfirmed profile is never trusted.
      */
     signIn({ profile }) {
       if (profile?.email_verified === false) return false;

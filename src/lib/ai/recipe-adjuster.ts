@@ -8,7 +8,7 @@ const deepseek = new OpenAI({
   baseURL: process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com/v1",
 });
 
-export interface RecipeParaAjustar {
+export interface AdjustableRecipe {
   title: string;
   description: string | null;
   steps: string[];
@@ -25,7 +25,7 @@ export interface RecipeParaAjustar {
   }[];
 }
 
-export interface PerfilParaEditar {
+export interface EditorProfile {
   allergies: string[];
   restrictions: string[];
   dislikedIngredients: string[];
@@ -35,18 +35,21 @@ export interface PerfilParaEditar {
 }
 
 /**
- * Prompt de sistema propio del editor. Antes se reutilizaba el del generador,
- * que empieza con "Eres un chef experto, GENERA UNA receta" y arrastra las
- * instrucciones de nutricion y de profileHints: todo eso empuja a escribir una
- * receta nueva en vez de editar la que hay. Medido: con el prompt del generador
- * el modelo renombraba la receta en 2 de cada 3 ajustes.
+ * The editor's own system prompt. It used to reuse the generator's, which opens
+ * with "You are an expert chef, GENERATE ONE recipe" and drags along the
+ * nutrition and profileHints instructions: all of that pushes the model to write
+ * a new recipe instead of editing the one at hand. Measured: with the
+ * generator's prompt the model renamed the recipe in 2 out of 3 adjustments.
  *
- * Se conserva el perfil que si aplica a una edicion (alergias, restricciones,
- * equipamiento, gustos). Se deja fuera el knowledgeProfile: es contexto largo
- * sobre habitos que, en una edicion, solo agrega presion para reescribir.
+ * The parts of the profile that do apply to an edit are kept (allergies,
+ * restrictions, equipment, tastes). knowledgeProfile is left out: it is long
+ * context about habits that, in an edit, only adds pressure to rewrite.
+ *
+ * The prompt text itself stays in Spanish on purpose — it tells the model to
+ * produce Spanish recipes, so translating it would change the output.
  */
-export function buildEditSystemPrompt(profile: PerfilParaEditar): string {
-  const lista = (xs: string[], vacio: string) => (xs.length > 0 ? xs.join(", ") : vacio);
+export function buildEditSystemPrompt(profile: EditorProfile): string {
+  const list = (xs: string[], empty: string) => (xs.length > 0 ? xs.join(", ") : empty);
 
   let prompt = [
     "Eres un editor de recetas, no un generador.",
@@ -55,11 +58,11 @@ export function buildEditSystemPrompt(profile: PerfilParaEditar): string {
     "no es una oportunidad para mejorarla, reescribirla con tu estilo ni hacerla más vistosa.",
     "",
     "Perfil del usuario (respétalo siempre):",
-    `- Alergias: ${lista(profile.allergies, "ninguna")} — NUNCA incluir estos ingredientes`,
-    `- Restricciones: ${lista(profile.restrictions, "ninguna")}`,
-    `- No le gusta: ${lista(profile.dislikedIngredients, "ninguno")}`,
-    `- Le encanta: ${lista(profile.lovedIngredients, "ninguno")}`,
-    `- Equipo disponible: ${lista(profile.equipment, "utensilios básicos")}`,
+    `- Alergias: ${list(profile.allergies, "ninguna")} — NUNCA incluir estos ingredientes`,
+    `- Restricciones: ${list(profile.restrictions, "ninguna")}`,
+    `- No le gusta: ${list(profile.dislikedIngredients, "ninguno")}`,
+    `- Le encanta: ${list(profile.lovedIngredients, "ninguno")}`,
+    `- Equipo disponible: ${list(profile.equipment, "utensilios básicos")}`,
   ].join("\n");
 
   prompt += buildMemoryBlock(profile.memoryProfile, "es");
@@ -77,16 +80,16 @@ export function buildEditSystemPrompt(profile: PerfilParaEditar): string {
 }
 
 /**
- * Pide la receta COMPLETA ya modificada, no un patch parcial: un patch es
- * ambiguo en los arreglos (¿tres pasos son los unicos o los que cambiaron?) y
- * obligaria a un esquema nuevo. Reutilizar generatedRecipeSchema, que ya esta
- * probado, y dejar que la seguridad venga del diff que confirma el usuario.
+ * Asks for the COMPLETE modified recipe, not a partial patch: a patch is
+ * ambiguous about arrays (are those three steps the only ones, or the ones that
+ * changed?) and would force a new schema. Reusing generatedRecipeSchema, which
+ * is already tested, keeps the safety in the diff the user confirms.
  *
- * Los pasos van numerados aparte del JSON: sin un ancla visible el modelo no
- * tiene a que "volver" para devolver identico lo que no cambia.
+ * Steps are numbered outside the JSON: without a visible anchor the model has
+ * nothing to "return to" when it should hand back unchanged text verbatim.
  */
-export function buildAdjustPrompt(recipe: RecipeParaAjustar, instruction: string): string {
-  const pasosNumerados = recipe.steps.map((p, i) => `${i + 1}. ${p}`).join("\n");
+export function buildAdjustPrompt(recipe: AdjustableRecipe, instruction: string): string {
+  const numberedSteps = recipe.steps.map((p, i) => `${i + 1}. ${p}`).join("\n");
 
   return [
     "Receta actual del usuario:",
@@ -94,7 +97,7 @@ export function buildAdjustPrompt(recipe: RecipeParaAjustar, instruction: string
     JSON.stringify(recipe, null, 2),
     "",
     "Sus pasos, numerados:",
-    pasosNumerados,
+    numberedSteps,
     "",
     `Instrucción de cambio: "${instruction.trim()}"`,
     "",
@@ -117,14 +120,14 @@ export function buildAdjustPrompt(recipe: RecipeParaAjustar, instruction: string
   ].join("\n");
 }
 
-export interface ResultadoAjuste {
+export interface AdjustResult {
   recipe: GeneratedRecipe;
 }
 
 export async function adjustRecipe(
-  recipe: RecipeParaAjustar,
+  recipe: AdjustableRecipe,
   instruction: string,
-): Promise<ResultadoAjuste> {
+): Promise<AdjustResult> {
   const profile = await prisma.userProfile.findUnique({ where: { id: "main" } });
 
   const rawProfile = profile ?? {
@@ -132,8 +135,8 @@ export async function adjustRecipe(
     lovedIngredients: [], equipment: [], defaultServings: 2,
   };
 
-  // El perfil importa aqui tanto como al generar: "ajustala a mi airfryer"
-  // funciona porque el prompt ya inyecta el equipamiento del usuario.
+  // The profile matters here as much as when generating: "adapt it to my
+  // airfryer" works because the prompt already injects the user's equipment.
   const memoryProfile = profile?.memoryEnabled
     ? (profile.memoryProfile as MemoryProfileData | undefined)
     : undefined;
@@ -148,10 +151,10 @@ export async function adjustRecipe(
       { role: "user", content: buildAdjustPrompt(recipe, instruction) },
     ],
     response_format: { type: "json_object" },
-    // DeepSeek usa temperature 1.0 por defecto. Medido con el mismo ajuste
-    // repetido sobre la misma receta, eso daba resultados erraticos: entre
-    // 1 y 5 de 5 pasos reescritos de una corrida a otra. Editar es una tarea
-    // determinista, no creativa.
+    // DeepSeek defaults to temperature 1.0. Measured by repeating the same
+    // adjustment on the same recipe, that gave erratic results: between 1 and 5
+    // of 5 steps rewritten from one run to the next. Editing is a deterministic
+    // task, not a creative one.
     temperature: 0.2,
   });
 
@@ -166,8 +169,8 @@ export async function adjustRecipe(
 
   const content = response.choices[0]?.message?.content ?? "{}";
 
-  // Si no valida se descarta con un error claro, en vez de intentar arreglar
-  // una respuesta rota y terminar guardando algo a medias.
+  // If it does not validate, discard it with a clear error instead of trying to
+  // repair a broken response and ending up saving something half-formed.
   const parsed = generatedRecipeSchema.safeParse(JSON.parse(content));
   if (!parsed.success) {
     throw new Error("La IA devolvió una receta con formato inválido");

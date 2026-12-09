@@ -1,14 +1,15 @@
 /**
- * Decide COMO se guarda una receta del chat: crear una nueva o actualizar la que
- * ya se guardo en este hilo.
+ * Decides HOW a recipe from the chat gets saved: create a new one, or update the
+ * one already saved in this thread.
  *
- * Vive aqui y no dentro del componente porque es la regla que se rompio una vez:
- * handleSave siempre hacia POST, asi que ajustar una receta ya guardada y volver
- * a guardar creaba una receta nueva (los dos Beef Borgonon en la base). Sacarla
- * a una funcion pura permite probar el comportamiento sin montar la pagina.
+ * It lives here rather than inside the component because this is the rule that
+ * broke once: handleSave always did a POST, so adjusting an already-saved recipe
+ * and saving again created a second recipe (the two Beef Borgonon in the
+ * database). Pulling it into a pure function makes the behaviour testable
+ * without mounting the page.
  */
 
-export interface IngredienteParaGuardar {
+export interface SaveableIngredient {
   name: string;
   quantity?: number | null;
   unit?: string | null;
@@ -16,7 +17,7 @@ export interface IngredienteParaGuardar {
   note?: string | null;
 }
 
-export interface RecetaParaGuardar {
+export interface SaveableRecipe {
   title: string;
   description?: string | null;
   steps: string[];
@@ -24,25 +25,25 @@ export interface RecetaParaGuardar {
   cookTimeMinutes?: number | null;
   servings?: number | null;
   tags?: string[];
-  ingredients: IngredienteParaGuardar[];
+  ingredients: SaveableIngredient[];
 }
 
-export interface PeticionGuardado {
+export interface SaveRequest {
   method: "POST" | "PATCH";
   url: string;
   body: Record<string, unknown>;
 }
 
 export function buildSaveRequest(opts: {
-  recipe: RecetaParaGuardar;
-  /** Id de la receta ya guardada en este hilo del chat, o null si aun no se guardo. */
+  recipe: SaveableRecipe;
+  /** Id of the recipe already saved in this chat thread, or null if not saved yet. */
   savedRecipeId: string | null;
   collectionIds: string[];
   source: string;
   draftId?: string | null;
-}): PeticionGuardado {
+}): SaveRequest {
   const { recipe, savedRecipeId, collectionIds, source, draftId } = opts;
-  const actualizando = savedRecipeId !== null;
+  const isUpdate = savedRecipeId !== null;
 
   const body: Record<string, unknown> = {
     title: recipe.title,
@@ -62,17 +63,17 @@ export function buildSaveRequest(opts: {
     source,
   };
 
-  // Al actualizar, una lista vacia NO significa "quitale las colecciones": el
-  // sheet siempre abre en blanco. PATCH borra y recrea las colecciones cuando
-  // recibe el campo, asi que vacio se omite para no perder las que ya tiene.
-  if (collectionIds.length > 0 || !actualizando) {
+  // When updating, an empty list does NOT mean "drop its collections": the
+  // sheet always opens blank. PATCH deletes and recreates collections whenever
+  // it receives the field, so an empty list is omitted to avoid losing them.
+  if (collectionIds.length > 0 || !isUpdate) {
     body.collectionIds = collectionIds;
   }
   if (draftId) {
     body.draftId = draftId;
   }
 
-  return actualizando
+  return isUpdate
     ? { method: "PATCH", url: `/api/recipes/${savedRecipeId}`, body }
     : { method: "POST", url: "/api/recipes", body };
 }

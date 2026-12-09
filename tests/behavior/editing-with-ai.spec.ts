@@ -1,9 +1,9 @@
 /**
- * Comportamiento: editar con IA una receta ya guardada.
+ * Behaviour: editing an already-saved recipe with AI.
  *
- * La queja que lo origino: "siento que muchas veces la rehace, no mantiene
- * muchas cosas". Medido, la causa era varianza (temperature 1.0 por defecto) mas
- * un prompt de generador reusado como editor.
+ * The complaint behind it: "I feel like it often redoes it, it doesn't keep much
+ * of the original". Measured, the cause was variance (temperature defaulting to
+ * 1.0) plus a generator prompt reused as an editor.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
@@ -30,7 +30,7 @@ vi.mock("@/lib/prisma", () => ({
 
 const { adjustRecipe, buildAdjustPrompt } = await import("@/lib/ai/recipe-adjuster");
 
-const receta = {
+const recipe = {
   title: "Tzatziki",
   description: "Salsa griega de yogur",
   steps: ["Ralla el pepino", "Escúrrelo bien", "Mezcla con el yogur"],
@@ -44,7 +44,7 @@ const receta = {
   ],
 };
 
-const respuestaValida = {
+const validResponse = {
   title: "Tzatziki",
   description: "Salsa griega de yogur",
   prepTimeMinutes: 10,
@@ -67,70 +67,70 @@ beforeEach(() => {
     knowledgeProfile: "Entreno CrossFit por la mañana. Busco más proteína.",
   });
   mockCreate.mockResolvedValue({
-    choices: [{ message: { content: JSON.stringify(respuestaValida) } }],
+    choices: [{ message: { content: JSON.stringify(validResponse) } }],
     usage: { prompt_tokens: 100, completion_tokens: 200 },
   });
   mockLog.mockResolvedValue({});
 });
 
-describe("Dado que pido un ajuste sobre una receta que ya tengo afinada", () => {
-  it("cuando la IA edita, entonces trabaja en modo determinista y no creativo", async () => {
-    await adjustRecipe(receta, "dobla las porciones");
+describe("Given I ask for an adjustment on a recipe I already tuned", () => {
+  it("when the AI edits, then it works in deterministic mode, not creative", async () => {
+    await adjustRecipe(recipe, "dobla las porciones");
 
-    // Editar debe dar el mismo resultado cada vez. El default de DeepSeek es 1.0
-    // y con eso reescribia entre 1 y 5 de 5 pasos segun la corrida.
+    // Editing must give the same result every time. DeepSeek defaults to 1.0,
+    // and with that it rewrote between 1 and 5 of 5 steps depending on the run.
     expect(mockCreate.mock.calls[0][0].temperature).toBe(0.2);
   });
 
-  it("cuando la IA edita, entonces NO recibe el prompt de generar recetas", async () => {
-    await adjustRecipe(receta, "dobla las porciones");
+  it("when the AI edits, then it does NOT get the recipe-generation prompt", async () => {
+    await adjustRecipe(recipe, "dobla las porciones");
 
     const system = mockCreate.mock.calls[0][0].messages[0].content as string;
     expect(system).toContain("editor de recetas");
     expect(system).not.toContain("Genera UNA receta");
   });
 
-  it("cuando la IA edita, entonces no se le pide nutrición ni detectar preferencias", async () => {
-    await adjustRecipe(receta, "dobla las porciones");
+  it("when the AI edits, then it is not asked for nutrition or preference detection", async () => {
+    await adjustRecipe(recipe, "dobla las porciones");
 
     const system = mockCreate.mock.calls[0][0].messages[0].content as string;
     expect(system).not.toContain("nutriBadges");
     expect(system).not.toContain("profileHints");
   });
 
-  it("cuando la IA edita, entonces mis alergias y mi equipo siguen siendo ley", async () => {
-    await adjustRecipe(receta, "dobla las porciones");
+  it("when the AI edits, then my allergies and my equipment are still law", async () => {
+    await adjustRecipe(recipe, "dobla las porciones");
 
     const system = mockCreate.mock.calls[0][0].messages[0].content as string;
     expect(system).toContain("maní");
     expect(system).toContain("airfryer");
   });
 
-  it("cuando la IA edita, entonces se le dan los pasos numerados como ancla", async () => {
-    const prompt = buildAdjustPrompt(receta, "dobla las porciones");
+  it("when the AI edits, then it gets the steps numbered as an anchor", async () => {
+    const prompt = buildAdjustPrompt(recipe, "dobla las porciones");
 
     expect(prompt).toContain("1. Ralla el pepino");
     expect(prompt).toContain("3. Mezcla con el yogur");
   });
 
-  it("cuando la IA edita, entonces se le prohíbe tocar lo que no pedí", async () => {
-    const prompt = buildAdjustPrompt(receta, "dobla las porciones");
+  it("when the AI edits, then it is forbidden to touch what I did not ask about", async () => {
+    const prompt = buildAdjustPrompt(recipe, "dobla las porciones");
 
     expect(prompt).toContain("El título");
     expect(prompt).toContain("CARÁCTER POR CARÁCTER");
   });
 
-  it("cuando la IA devuelve algo roto, entonces se descarta con un error claro", async () => {
+  it("when the AI returns something broken, then it is discarded with a clear error", async () => {
     mockCreate.mockResolvedValue({
       choices: [{ message: { content: '{"title": "sin pasos ni ingredientes"}' } }],
       usage: {},
     });
 
-    await expect(adjustRecipe(receta, "dobla las porciones")).rejects.toThrow(/formato inválido/);
+    await expect(adjustRecipe(recipe, "dobla las porciones")).rejects.toThrow(/formato inválido/);
   });
 
-  it("cuando el ajuste funciona, entonces queda registrado lo que costó", async () => {
-    await adjustRecipe(receta, "dobla las porciones");
+  it("when the adjustment works, then what it cost is recorded", async () => {
+    await adjustRecipe(recipe, "dobla las porciones");
 
     expect(mockLog).toHaveBeenCalledWith(
       expect.objectContaining({

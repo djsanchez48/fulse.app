@@ -28,8 +28,8 @@ que el proyecto ya usa (`vi.mock`, `vi.hoisted`) son una función de Vitest que 
 Dos niveles que no se mezclan, escrito en `AGENTS.md` regla #7:
 
 - `tests/*.test.ts` — unitarios, por función.
-- `tests/comportamiento/*.spec.ts` — comportamiento. `describe` abre con **"Dado que…"**, cada
-  `it` dice **"cuando… entonces…"**, en español. `npm run test:bdd` corre solo estos.
+- `tests/behavior/*.spec.ts` — comportamiento. `describe` abre con **"Given…"**, cada
+  `it` dice **"when… then…"**. `npm run test:bdd` corre solo estos.
 
 Y dos reglas que salieron de hacerlo:
 
@@ -47,10 +47,10 @@ Y dos reglas que salieron de hacerlo:
 
 | Archivo | Comportamiento |
 |---|---|
-| `guardar-receta.spec.ts` | Guardar crea; ajustar y volver a guardar **actualiza y no duplica**; no se pierden las colecciones al actualizar |
-| `editar-con-ia.spec.ts` | La edición es determinista (`temperature` 0.2); el editor no recibe el prompt del generador, ni nutrición, ni `profileHints`; alergias y equipo siguen siendo ley; pasos numerados; respuesta rota se descarta |
-| `generar-receta.spec.ts` | La nutrición **no** se pide al generar; no se pide ser ordinaria; se pide una idea que levante el plato; el objetivo entra como contexto y **no** como paso de cocina; la memoria no presenta sal y ajo como firma |
-| `compartir-receta.spec.ts` | El amigo ve lo que necesita para cocinar y **nunca** cuántas veces cociné, mis colecciones ni los ids; una columna nueva en la base no se publica sola; sin nutrición calculada no se muestran ceros engañosos |
+| `saving-a-recipe.spec.ts` | Guardar crea; ajustar y volver a guardar **actualiza y no duplica**; no se pierden las colecciones al actualizar |
+| `editing-with-ai.spec.ts` | La edición es determinista (`temperature` 0.2); el editor no recibe el prompt del generador, ni nutrición, ni `profileHints`; alergias y equipo siguen siendo ley; pasos numerados; respuesta rota se descarta |
+| `generating-a-recipe.spec.ts` | La nutrición **no** se pide al generar; no se pide ser ordinaria; se pide una idea que levante el plato; el objetivo entra como contexto y **no** como paso de cocina; la memoria no presenta sal y ajo como firma |
+| `sharing-a-recipe.spec.ts` | El amigo ve lo que necesita para cocinar y **nunca** cuántas veces cociné, mis colecciones ni los ids; una columna nueva en la base no se publica sola; sin nutrición calculada no se muestran ceros engañosos |
 
 Total: **166 tests** (133 unitarios + 33 de comportamiento).
 

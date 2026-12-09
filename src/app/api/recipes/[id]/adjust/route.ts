@@ -4,9 +4,8 @@ import { adjustRecipe } from "@/lib/ai/recipe-adjuster";
 import { diffRecipes, type RecipeComparable } from "@/lib/recipes/diff";
 
 /**
- * Propone un ajuste; NO escribe nada. Aplicar es responsabilidad del
- * PATCH /api/recipes/[id] que ya existe y ya esta probado, despues de que el
- * usuario confirme el diff.
+ * Proposes an adjustment; writes NOTHING. Applying it is the job of the existing
+ * and already tested PATCH /api/recipes/[id], after the user confirms the diff.
  */
 export async function POST(
   req: NextRequest,
@@ -23,23 +22,23 @@ export async function POST(
       return NextResponse.json({ error: "La instrucción es demasiado larga" }, { status: 400 });
     }
 
-    const actual = await prisma.recipe.findUnique({
+    const current = await prisma.recipe.findUnique({
       where: { id },
       include: { ingredients: { include: { ingredient: true } } },
     });
-    if (!actual) {
+    if (!current) {
       return NextResponse.json({ error: "Receta no encontrada" }, { status: 404 });
     }
 
-    const paraAjustar = {
-      title: actual.title,
-      description: actual.description,
-      steps: actual.steps,
-      prepTimeMinutes: actual.prepTimeMinutes,
-      cookTimeMinutes: actual.cookTimeMinutes,
-      servings: actual.servings,
-      tags: actual.tags,
-      ingredients: actual.ingredients.map((ri) => ({
+    const adjustable = {
+      title: current.title,
+      description: current.description,
+      steps: current.steps,
+      prepTimeMinutes: current.prepTimeMinutes,
+      cookTimeMinutes: current.cookTimeMinutes,
+      servings: current.servings,
+      tags: current.tags,
+      ingredients: current.ingredients.map((ri) => ({
         name: ri.ingredient.name,
         quantity: ri.quantity,
         unit: ri.unit,
@@ -48,29 +47,29 @@ export async function POST(
       })),
     };
 
-    const { recipe: propuesta } = await adjustRecipe(paraAjustar, instruction);
+    const { recipe: proposed } = await adjustRecipe(adjustable, instruction);
 
-    const comparableActual: RecipeComparable = {
-      ...paraAjustar,
-      ingredients: paraAjustar.ingredients.map((i) => ({ ...i, nombre: i.name })),
+    const comparableCurrent: RecipeComparable = {
+      ...adjustable,
+      ingredients: adjustable.ingredients.map((i) => ({ ...i, name: i.name })),
     };
-    const comparablePropuesta: RecipeComparable = {
-      title: propuesta.title,
-      description: propuesta.description || null,
-      prepTimeMinutes: propuesta.prepTimeMinutes ?? null,
-      cookTimeMinutes: propuesta.cookTimeMinutes ?? null,
-      servings: propuesta.servings ?? null,
-      tags: propuesta.tags ?? [],
-      steps: propuesta.steps,
-      ingredients: propuesta.ingredients.map((i) => ({ ...i, nombre: i.name })),
+    const comparableProposed: RecipeComparable = {
+      title: proposed.title,
+      description: proposed.description || null,
+      prepTimeMinutes: proposed.prepTimeMinutes ?? null,
+      cookTimeMinutes: proposed.cookTimeMinutes ?? null,
+      servings: proposed.servings ?? null,
+      tags: proposed.tags ?? [],
+      steps: proposed.steps,
+      ingredients: proposed.ingredients.map((i) => ({ ...i, name: i.name })),
     };
 
     return NextResponse.json({
-      propuesta: comparablePropuesta,
-      diff: diffRecipes(comparableActual, comparablePropuesta),
-      // Avisa en el diff si la receta esta publicada: aplicar cambia lo que
-      // esta viendo quien tenga el link.
-      compartida: actual.shareToken !== null,
+      proposed: comparableProposed,
+      diff: diffRecipes(comparableCurrent, comparableProposed),
+      // Flag in the diff whether the recipe is published: applying changes what
+      // anyone holding the link is looking at.
+      compartida: current.shareToken !== null,
     });
   } catch (error) {
     console.error("Adjust recipe error:", error);

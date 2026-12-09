@@ -10,8 +10,8 @@ export function Navbar() {
   const { t } = useI18n();
   const pathname = usePathname();
 
-  // Las recetas compartidas por link las abre gente de afuera: no deben ver el
-  // encabezado ni la navegacion a las secciones privadas de la app.
+  // Recipes shared by link are opened by outsiders: they must not see the
+  // header or the navigation into the app's private sections.
   if (pathname.startsWith("/r/")) return null;
 
   const navTabs = [

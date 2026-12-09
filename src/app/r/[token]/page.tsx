@@ -4,13 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { toPublicRecipe, type PublicRecipe } from "@/lib/recipes/public-link";
 import { Chip } from "@/components/ui/chip";
 
-// Cacheada: una receta solo cambia cuando su dueño la edita. Sin esto, cada
-// visita de un link compartido seria una consulta a la base — con un link
-// popular eso agota el plan. Asi N visitas se sirven desde el CDN.
+// Cached: a recipe only changes when its owner edits it. Without this, every
+// visit through a shared link would be a database query — with a popular link
+// that burns through the plan. This way N visits are served from the CDN.
 export const revalidate = 3600;
 
-// Sin API publica: la pagina lee de la base en el servidor. Menos superficie
-// que golpear y nada que raspar en bloque.
+// No public API: the page reads from the database on the server. Less surface
+// to hit and nothing to scrape in bulk.
 async function getRecipe(token: string): Promise<PublicRecipe | null> {
   const recipe = await prisma.recipe.findUnique({
     where: { shareToken: token },
@@ -37,7 +37,7 @@ export async function generateMetadata(
   const { token } = await params;
   const recipe = await getRecipe(token);
 
-  // noindex: el link es "no listado". Que no termine en Google si alguien lo publica.
+  // noindex: the link is "unlisted". Keep it out of Google if someone posts it.
   const robots = { index: false, follow: false };
 
   if (!recipe) return { title: "Receta no encontrada", robots };
@@ -48,12 +48,12 @@ export async function generateMetadata(
     title: `${recipe.title} · Fulse`,
     description,
     robots,
-    // Para que al pegar el link en WhatsApp salga una vista previa decente.
+    // So pasting the link into WhatsApp shows a decent preview.
     openGraph: { title: recipe.title, description, type: "article", siteName: "Fulse" },
   };
 }
 
-function cantidad(ing: PublicRecipe["ingredients"][number]): string {
+function amount(ing: PublicRecipe["ingredients"][number]): string {
   if (ing.quantity != null) {
     const n = Number.isInteger(ing.quantity) ? ing.quantity : Number(ing.quantity.toFixed(1));
     return `${n}${ing.unit ? ` ${ing.unit}` : ""}`;
@@ -61,12 +61,12 @@ function cantidad(ing: PublicRecipe["ingredients"][number]): string {
   return ing.quantityText ?? "";
 }
 
-export default async function RecetaPublica({ params }: { params: Promise<{ token: string }> }) {
+export default async function PublicRecipeView({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const recipe = await getRecipe(token);
 
-  // 404 generico: no distingue "nunca existio" de "fue revocada", para no
-  // confirmar que un token fue valido alguna vez.
+  // Generic 404: it does not distinguish "never existed" from "was revoked", so
+  // it never confirms that a token was valid at some point.
   if (!recipe) notFound();
 
   const tiempoTotal = (recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0);
@@ -113,7 +113,7 @@ export default async function RecetaPublica({ params }: { params: Promise<{ toke
           <h2 className="mb-3 text-base font-semibold">Ingredientes</h2>
           <ul className="space-y-2">
             {recipe.ingredients.map((ing, i) => {
-              const q = cantidad(ing);
+              const q = amount(ing);
               return (
                 <li key={i} className="text-sm text-zinc-700 dark:text-zinc-300">
                   {q && <span className="font-medium">{q} </span>}

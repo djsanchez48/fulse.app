@@ -5,13 +5,13 @@ import { useRouter, usePathname } from "next/navigation";
 
 const PUBLIC_PATHS = ["/acceso", "/bienvenida"];
 
-/** Receta compartida por link: no hay sesion ni onboarding que revisar. */
-const esPaginaPublica = (p: string) => p.startsWith("/r/");
+/** Recipe shared by link: there is no session or onboarding to check. */
+const isPublicPage = (p: string) => p.startsWith("/r/");
 
 /**
- * Ya no decide si hay sesion: de eso se encarga `src/proxy.ts` en el servidor,
- * y la cookie de Auth.js es httpOnly, asi que desde JS no se puede leer —que es
- * justamente el punto. Aqui solo queda el redirect de onboarding.
+ * No longer decides whether there is a session: `src/proxy.ts` handles that on
+ * the server, and the Auth.js cookie is httpOnly, so JS cannot read it — which
+ * is precisely the point. All that is left here is the onboarding redirect.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -19,7 +19,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [onboardingChecked, setOnboardingChecked] = useState(false);
 
   useEffect(() => {
-    if (PUBLIC_PATHS.includes(pathname) || esPaginaPublica(pathname)) return;
+    if (PUBLIC_PATHS.includes(pathname) || isPublicPage(pathname)) return;
     if (onboardingChecked) return;
 
     fetch("/api/profile")

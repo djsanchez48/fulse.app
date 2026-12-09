@@ -43,9 +43,10 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  // Id de la receta ya guardada en este hilo del chat. Mientras exista, guardar
-  // actualiza esa receta en vez de crear otra: ajustar es editar. Sin esto, cada
-  // ajuste seguido de Guardar creaba una receta nueva (los dos Beef Borgonon).
+  // Id of the recipe already saved in this chat thread. While it exists, saving
+  // updates that recipe instead of creating another one: adjusting is editing.
+  // Without this, every adjustment followed by Save created a new recipe (the
+  // two Beef Borgonon).
   const [savedRecipeId, setSavedRecipeId] = useState<string | null>(null);
   const [justUpdated, setJustUpdated] = useState(false);
 
@@ -62,8 +63,8 @@ export default function Home() {
     if (!content && !adjustment.trim()) return;
     setError(""); setLoading(true);
 
-    const esAjuste = adjustment.trim().length > 0;
-    const newMessages: Message[] = esAjuste
+    const isAdjustment = adjustment.trim().length > 0;
+    const newMessages: Message[] = isAdjustment
       ? [...messages, { role: "user", content: adjustment.trim() }]
       : [...messages, { role: "user", content }];
 
@@ -77,8 +78,8 @@ export default function Home() {
       setRecipe(data); setDraftId(data.draftId); setSource("ai");
       setMessages(newMessages); setAdjustment(""); setPrompt(""); setSaved(false);
       setJustUpdated(false);
-      // Un ajuste sigue siendo la misma receta; un pedido nuevo desde cero, no.
-      if (!esAjuste) setSavedRecipeId(null);
+      // An adjustment is still the same recipe; a brand-new request is not.
+      if (!isAdjustment) setSavedRecipeId(null);
       if (data.profileHints?.[0]) {
         const hint = data.profileHints[0];
         const evidence = (hint.evidence ?? "").toLowerCase();
@@ -187,21 +188,21 @@ export default function Home() {
   async function handleSave(collectionIds: string[]) {
     if (!recipe) return;
     setSaving(true);
-    const peticion = buildSaveRequest({
+    const saveRequest = buildSaveRequest({
       recipe, savedRecipeId, collectionIds, source, draftId,
     });
-    const actualizando = peticion.method === "PATCH";
-    const res = await fetch(peticion.url, {
-      method: peticion.method,
+    const isUpdate = saveRequest.method === "PATCH";
+    const res = await fetch(saveRequest.url, {
+      method: saveRequest.method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(peticion.body),
+      body: JSON.stringify(saveRequest.body),
     });
     if (res.ok) {
       setSaved(true);
-      setJustUpdated(actualizando);
-      if (!actualizando) {
-        const guardada = await res.json().catch(() => null);
-        if (guardada?.id) setSavedRecipeId(guardada.id as string);
+      setJustUpdated(isUpdate);
+      if (!isUpdate) {
+        const saved = await res.json().catch(() => null);
+        if (saved?.id) setSavedRecipeId(saved.id as string);
       }
       setDraftId(null);
       loadDrafts();

@@ -32,8 +32,8 @@ export async function POST(
       select: { shareToken: true, sharedAt: true },
     });
 
-    // La pagina publica se sirve cacheada: hay que invalidar la del token viejo
-    // para que un link rotado deje de responder desde el cache.
+    // The public page is served from cache: the old token's page must be
+    // invalidated so a rotated link stops answering from it.
     if (anterior) revalidatePath(`/r/${anterior}`);
     revalidatePath(`/r/${token}`);
 

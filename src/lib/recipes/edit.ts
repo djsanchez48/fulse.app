@@ -11,10 +11,11 @@ export function normalizeIngredientName(name: string): string {
 }
 
 /**
- * Serializa un ingrediente a una linea editable a mano.
- *   200 g de pasta            -> cantidad escalable
- *   sal — al gusto            -> cantidad no escalable
- *   tomate (picado fino)      -> sin cantidad, con nota
+ * Serialises an ingredient into a hand-editable line. The examples stay in
+ * Spanish because that is what the user actually types.
+ *   200 g de pasta            -> scalable quantity
+ *   sal — al gusto            -> non-scalable quantity
+ *   tomate (picado fino)      -> no quantity, with a note
  */
 export function formatIngredientLine(ing: EditableIngredient): string {
   let line: string;
@@ -30,7 +31,7 @@ export function formatIngredientLine(ing: EditableIngredient): string {
   return ing.note ? `${line} (${ing.note})` : line;
 }
 
-// "de" nunca es una unidad: sin el lookahead, "2 de tomate" la tomaria como tal.
+// "de" is never a unit: without the lookahead, "2 de tomate" would read as one.
 const QUANTITY_LINE = /^([\d.,/]+)\s*(?:(?!de\s)([^\s(]+)\s+)?(?:de\s+)?(.+)$/;
 
 export function parseIngredientLine(line: string): EditableIngredient | null {
@@ -76,9 +77,10 @@ export function formatIngredientLines(ingredients: EditableIngredient[]): string
 }
 
 /**
- * El analisis nutricional se guarda por receta, asi que cambiar de que esta hecha
- * (ingredientes) o entre cuantos se reparte (porciones) lo deja mintiendo: se invalida
- * para que se recalcule perezosamente. Editar titulo o el texto de un paso no lo afecta.
+ * The nutrition analysis is stored per recipe, so changing what it is made of
+ * (ingredients) or how many it is split between (servings) leaves it lying: it
+ * gets invalidated so it is recomputed lazily. Editing the title or a step's
+ * text does not affect it.
  */
 export function invalidatesNutrition(
   patch: { ingredients?: unknown; servings?: number | null },

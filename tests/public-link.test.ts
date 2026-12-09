@@ -2,28 +2,28 @@ import { describe, it, expect } from "vitest";
 import { generateShareToken, shareUrl, toPublicRecipe } from "@/lib/recipes/public-link";
 
 describe("generateShareToken", () => {
-  it("tiene la longitud de 128 bits en base64url", () => {
+  it("has the length of 128 bits in base64url", () => {
     expect(generateShareToken()).toHaveLength(22);
   });
 
-  it("solo usa caracteres seguros para una URL", () => {
+  it("only uses URL-safe characters", () => {
     for (let i = 0; i < 50; i++) {
       expect(generateShareToken()).toMatch(/^[A-Za-z0-9_-]+$/);
     }
   });
 
-  it("no se repite", () => {
+  it("does not repeat", () => {
     const vistos = new Set(Array.from({ length: 1000 }, generateShareToken));
     expect(vistos.size).toBe(1000);
   });
 });
 
 describe("shareUrl", () => {
-  it("arma la URL pública", () => {
+  it("builds the public URL", () => {
     expect(shareUrl("abc123", "https://www.fulse.app")).toBe("https://www.fulse.app/r/abc123");
   });
 
-  it("no duplica la barra final del origen", () => {
+  it("does not double the origin trailing slash", () => {
     expect(shareUrl("abc123", "https://www.fulse.app/")).toBe("https://www.fulse.app/r/abc123");
   });
 });
@@ -48,8 +48,8 @@ const fila = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("toPublicRecipe — lo que sí publica", () => {
-  it("incluye el contenido de la receta", () => {
+describe("toPublicRecipe — what it does publish", () => {
+  it("includes the recipe content", () => {
     const pub = toPublicRecipe(fila() as never);
     expect(pub.title).toBe("Pasta al pesto");
     expect(pub.steps).toEqual(["Cocinar", "Servir"]);
@@ -58,11 +58,11 @@ describe("toPublicRecipe — lo que sí publica", () => {
     });
   });
 
-  it("incluye nutrición cuando ya fue analizada", () => {
+  it("includes nutrition once it has been analysed", () => {
     expect(toPublicRecipe(fila() as never).caloriesPerServing).toBe(500);
   });
 
-  it("omite la nutrición si no se ha analizado, en vez de publicar ceros engañosos", () => {
+  it("omits nutrition when not analysed, instead of publishing misleading zeros", () => {
     const pub = toPublicRecipe(fila({ nutriAnalyzedAt: null }) as never);
     expect(pub.caloriesPerServing).toBeNull();
     expect(pub.proteinG).toBeNull();
@@ -70,15 +70,15 @@ describe("toPublicRecipe — lo que sí publica", () => {
   });
 });
 
-describe("toPublicRecipe — lo que NUNCA debe filtrar", () => {
-  // Esta es la prueba que importa: si alguien agrega una columna a Recipe y
-  // devuelve el objeto completo por descuido, esto lo atrapa.
+describe("toPublicRecipe — what it must NEVER leak", () => {
+  // This is the test that matters: if someone adds a column to Recipe and
+  // carelessly returns the whole object, this catches it.
   const PROHIBIDOS = [
     "id", "cookedCount", "lastCookedAt", "collections", "source",
     "createdAt", "updatedAt", "shareToken", "sharedAt", "nutriAnalyzedAt",
   ];
 
-  it("no expone datos personales ni internos", () => {
+  it("does not expose personal or internal data", () => {
     const conTodo = fila({
       id: "cmr123",
       cookedCount: 12,
@@ -99,7 +99,7 @@ describe("toPublicRecipe — lo que NUNCA debe filtrar", () => {
     }
   });
 
-  it("el JSON serializado no contiene el token ni el conteo de veces cocinada", () => {
+  it("the serialised JSON contains neither the token nor the cooked count", () => {
     const json = JSON.stringify(toPublicRecipe(fila({
       shareToken: "token-secreto-123", cookedCount: 12,
     }) as never));
@@ -107,7 +107,7 @@ describe("toPublicRecipe — lo que NUNCA debe filtrar", () => {
     expect(json).not.toContain("cookedCount");
   });
 
-  it("no filtra el nombre de las colecciones", () => {
+  it("does not leak the collection names", () => {
     const json = JSON.stringify(toPublicRecipe(fila({
       collections: [{ collection: { id: "c1", name: "Para la dieta" } }],
     }) as never));

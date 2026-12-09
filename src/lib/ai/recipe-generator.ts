@@ -9,10 +9,10 @@ const deepseek = new OpenAI({
 });
 
 /**
- * Ingredientes que aparecen en casi cualquier receta: como "ingredientes que
- * mas usas" no dicen nada del gusto del usuario y estrechan la variedad.
+ * Ingredients that show up in almost any recipe: as "the ingredients you use
+ * most" they say nothing about the user's taste and narrow the variety.
  */
-const INGREDIENTES_GENERICOS = new Set([
+const GENERIC_INGREDIENTS = new Set([
   "sal", "pimienta", "pimienta negra", "agua", "aceite", "aceite de oliva",
   "aceite de cocina", "ajo", "azúcar", "azucar", "harina", "mantequilla",
   "cebolla", "limón", "limon", "vinagre",
@@ -27,11 +27,11 @@ export interface MemoryProfileData {
 export function buildMemoryBlock(memoryProfile: MemoryProfileData | undefined, lang: "es" | "en" = "es"): string {
   if (!memoryProfile) return "";
 
-  // Sal, ajo y aceite estan en todo: decirle al modelo "usas mucho el ajo" no es
-  // una senal, es ruido. Y con count >= 2 bastaban dos recetas para que un
-  // ingrediente generico se volviera tu firma.
+  // Salt, garlic and oil are in everything: telling the model "you use a lot of
+  // garlic" is noise, not signal. And with count >= 2, two recipes were enough
+  // for a generic ingredient to become the user's signature.
   const topIngredients = Object.entries(memoryProfile.ingredients ?? {})
-    .filter(([nombre]) => !INGREDIENTES_GENERICOS.has(nombre.trim().toLowerCase()))
+    .filter(([name]) => !GENERIC_INGREDIENTS.has(name.trim().toLowerCase()))
     .filter(([, d]) => d.score > 0 && d.count >= 3)
     .sort((a, b) => b[1].score - a[1].score)
     .slice(0, 5)
@@ -101,9 +101,9 @@ export function buildSystemPrompt(
     .replace("{defaultServings}", profile.defaultServings.toString());
 
   if (profile.goals && profile.goals.length > 0) {
-    // El objetivo es contexto, no el tema del plato. Sin esta aclaracion las
-    // recetas convergian todas a la misma forma (proteina + arroz + vegetal) y
-    // el objetivo se colaba como paso de cocina.
+    // The goal is context, not the theme of the dish. Without this clarification
+    // every recipe converged on the same shape (protein + rice + vegetable) and
+    // the goal leaked in as a cooking step.
     prompt += `\n\nObjetivo de fondo del usuario: ${profile.goals.join(", ")}. Tenlo en cuenta SIN caer en restricción extrema: porciones razonables, nunca menos de ~350 kcal por comida principal, sin lenguaje de dieta ni culpa.\n\nMUY IMPORTANTE: este objetivo es contexto, NO es el tema de la receta. No lo menciones en el título ni en la descripción, y NUNCA lo conviertas en un paso de cocina (nada de "acompaña con arroz para completar los carbohidratos" ni "ideal para después de entrenar" como paso). Los pasos son instrucciones de cocina y nada más. Tampoco dejes que el objetivo decida siempre el mismo tipo de plato: una receta puede servir al objetivo siendo un guiso, una sopa, algo al horno o una ensalada contundente.`;
   }
 
@@ -198,9 +198,9 @@ export async function generateRecipe(
     model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
     messages: fullMessages,
     response_format: { type: "json_object" },
-    // Declarada a proposito: generar SI es creativo, asi que aqui no se baja
-    // como en recipe-adjuster. Explicita para que no cambie si DeepSeek mueve
-    // su default (hoy 1.0).
+    // Declared on purpose: generating IS creative, so it is not lowered here the
+    // way it is in recipe-adjuster. Explicit so it does not shift if DeepSeek
+    // moves its default (1.0 today).
     temperature: 1.0,
   });
 
