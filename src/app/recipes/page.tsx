@@ -9,6 +9,7 @@ import { CollectionSheet } from "@/components/recipes/CollectionSheet";
 import { CollectionDropdown } from "@/components/recipes/CollectionGrid";
 import { CollectionManager } from "@/components/recipes/CollectionManager";
 import { useI18n } from "@/lib/i18n-context";
+import { buildRequestKey, isListLoading } from "@/lib/recipes/list-state";
 import Link from "next/link";
 
 interface Collection { id: string; name: string; emoji: string | null; _count: { recipes: number }; }
@@ -27,10 +28,20 @@ export default function RecipesPage() {
   // Bumped by handlers that need the list refetched without changing a filter.
   const [reloadToken, setReloadToken] = useState(0);
   const [recipes, setRecipes] = useState<RecipeItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  // El spinner se DERIVA: está cargando mientras lo que hay en pantalla no
+  // corresponda a los filtros actuales. Antes era un flag que los handlers
+  // prendían y el efecto apagaba, y eso se trababa: elegir en el dropdown la
+  // colección que YA estaba activa prendía el flag, pero React descartaba el
+  // setState del filtro por ser el mismo valor, el efecto no volvía a correr y
+  // el spinner giraba para siempre. Derivado no puede pasar.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [bookmarkRecipe, setBookmarkRecipe] = useState<{ id: string; collectionIds: string[] } | null>(null);
   const [showManager, setShowManager] = useState(false);
+
+  const requestKey = buildRequestKey({ search, timeFilter, activeCollection, reloadToken });
+  const loading = isListLoading(loadedKey, requestKey);
 
   const TIME_FILTERS = [
     { label: t("recipes.time_15"), value: "15" },
@@ -50,20 +61,27 @@ export default function RecipesPage() {
       if (search) params.set("search", search);
       if (timeFilter) params.set("maxTime", timeFilter);
       if (activeCollection) params.set("collection", activeCollection);
-      const res = await fetch(`/api/recipes?${params.toString()}`);
-      if (cancelled) return;
-      if (res.ok) setRecipes(await res.json());
-      setLoading(false);
+      try {
+        const res = await fetch(`/api/recipes?${params.toString()}`);
+        if (cancelled) return;
+        if (res.ok) {
+          setRecipes(await res.json());
+          setLoadFailed(false);
+        } else {
+          setLoadFailed(true);
+        }
+      } catch {
+        // Se cayó la red o el server. Sin esto la promesa quedaba rechazada y
+        // el spinner no paraba nunca: el caso "no carga" en el celular.
+        if (!cancelled) setLoadFailed(true);
+      } finally {
+        // Marca ESTE pedido como resuelto, haya salido bien o mal. Si se canceló
+        // no se toca: hay uno más nuevo en vuelo que marcará el suyo.
+        if (!cancelled) setLoadedKey(requestKey);
+      }
     })();
     return () => { cancelled = true; };
-  }, [search, timeFilter, activeCollection, reloadToken]);
-
-  // Turning the spinner on belongs in the handler that causes the reload, not
-  // in the effect: a setState called synchronously from an effect triggers a
-  // cascading render (react-hooks/set-state-in-effect).
-  function changeSearch(value: string) { setLoading(true); setSearch(value); }
-  function changeCollection(value: string | null) { setLoading(true); setActiveCollection(value); }
-  function changeTimeFilter(value: string | null) { setLoading(true); setTimeFilter(value); }
+  }, [search, timeFilter, activeCollection, reloadToken, requestKey]);
 
   async function handleBookmarkSave(collectionIds: string[]) {
     if (!bookmarkRecipe) return;
@@ -81,12 +99,12 @@ export default function RecipesPage() {
       <div className="mb-4 space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <Input placeholder={t("recipes.search")} value={search} onChange={(e) => changeSearch(e.target.value)} className="pl-9" />
+          <Input placeholder={t("recipes.search")} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
 
         <div className="flex gap-2">
           <div className="flex-1">
-            <CollectionDropdown activeId={activeCollection} onSelect={changeCollection} />
+            <CollectionDropdown activeId={activeCollection} onSelect={setActiveCollection} />
           </div>
           <Button variant="outline" size="icon" onClick={() => setShowManager(!showManager)} className="shrink-0">
             <Settings className={`h-4 w-4 ${showManager ? "text-orange-500" : ""}`} />
@@ -102,12 +120,17 @@ export default function RecipesPage() {
 
         <div className="flex gap-2">
           {TIME_FILTERS.map((tf) => (
-            <button key={tf.value} onClick={() => changeTimeFilter(timeFilter === tf.value ? null : tf.value)} className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${timeFilter === tf.value ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>{tf.label}</button>
+            <button key={tf.value} onClick={() => setTimeFilter(timeFilter === tf.value ? null : tf.value)} className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${timeFilter === tf.value ? "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>{tf.label}</button>
           ))}
         </div>
       </div>
       {loading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-surface-2" />)}</div>
+      ) : loadFailed ? (
+        <div className="py-12 text-center">
+          <p className="mb-3 text-zinc-500 dark:text-zinc-400">{t("recipes.load_error")}</p>
+          <Button variant="outline" size="sm" onClick={() => setReloadToken((n) => n + 1)}>{t("recipes.retry")}</Button>
+        </div>
       ) : recipes.length === 0 ? (
         <div className="py-12 text-center">
           <p className="mb-2 text-zinc-500 dark:text-zinc-400">{search || activeCollection || timeFilter ? t("recipes.empty_with_filters") : t("recipes.empty_no_filters")}</p>
