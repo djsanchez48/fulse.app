@@ -41,6 +41,10 @@ export default function Home() {
   const [profileHint, setProfileHint] = useState<{ type: string; value: string } | null>(null);
 
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
+  // La tira de borradores solo existía si ya había datos, así que entre que el
+  // teléfono hidrata y responde /api/drafts (~0,5-1 s) no se veía NADA y después
+  // aparecía de golpe. Con esto el espacio se reserva y se ve que viene en camino.
+  const [draftsLoading, setDraftsLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -59,8 +63,15 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch("/api/drafts");
-      if (!cancelled && res.ok) setDrafts(await res.json());
+      try {
+        const res = await fetch("/api/drafts");
+        if (!cancelled && res.ok) setDrafts(await res.json());
+      } catch {
+        // Sin red no hay borradores que mostrar, pero el esqueleto tiene que
+        // apagarse igual: si no, queda latiendo para siempre.
+      } finally {
+        if (!cancelled) setDraftsLoading(false);
+      }
     })();
     return () => { cancelled = true; };
   }, []);
@@ -377,7 +388,16 @@ export default function Home() {
         </div>
       )}
 
-      {drafts.length > 0 && (
+      {draftsLoading && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-base font-semibold tracking-tight">{t("create.recent")}</h2>
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-surface-2" />)}
+          </div>
+        </section>
+      )}
+
+      {!draftsLoading && drafts.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-base font-semibold tracking-tight">{t("create.recent")}</h2>
           <div className="space-y-2">

@@ -10,6 +10,7 @@
  * Spanish because it asks the model for Spanish recipes.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
 
 const {
   mockCreate, mockFindUnique, mockLog,
@@ -181,5 +182,25 @@ describe("Given a brand-new profile with nothing configured", () => {
 
     expect(prompt).toContain("ninguna");
     expect(prompt).toContain("utensilios básicos");
+  });
+});
+
+describe("Given the user opens Crear with unsaved recipes waiting", () => {
+  const page = () => readFileSync("src/app/page.tsx", "utf8");
+
+  it("when the drafts have not arrived yet, then the strip shows a placeholder instead of nothing", () => {
+    // It used to render only when drafts.length > 0, so for the ~0.5-1s the
+    // request takes the screen showed nothing and then popped the list in.
+    expect(page()).toContain("{draftsLoading && (");
+  });
+
+  it("when the request fails, then the placeholder stops instead of pulsing forever", () => {
+    // Same trap that left "Mis recetas" stuck: a flag the effect turns off only
+    // on the happy path. It is turned off in a finally.
+    const src = page();
+    const off = src.indexOf("setDraftsLoading(false)");
+    expect(off).toBeGreaterThan(-1);
+    // It must sit in a finally, not on the happy path after the fetch.
+    expect(src.slice(Math.max(0, off - 120), off)).toContain("} finally {");
   });
 });
