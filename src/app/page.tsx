@@ -159,7 +159,7 @@ export default function Home() {
         setJustUpdated(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al importar");
+      setError(err instanceof Error ? err.message : t("create.import_error"));
     } finally { setLoading(false); }
   }
 
@@ -192,7 +192,7 @@ export default function Home() {
         setJustUpdated(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al escanear");
+      setError(err instanceof Error ? err.message : t("create.scan_error"));
     } finally { setOcrLoading(false); }
   }
 
@@ -369,12 +369,16 @@ export default function Home() {
           {profileHint && (
             <div className="flex items-center gap-2 rounded-2xl bg-blue-50 px-3 py-2.5 text-sm dark:bg-blue-900/20">
               <span className="text-blue-700 dark:text-blue-300">
-                {profileHint.type === "possible_allergy"
-                  ? `Eso suena a alergia — ¿la agrego a tu perfil para nunca incluir "${profileHint.value}"?`
-                  : `¿Guardo que ${profileHint.type === "disliked_ingredient" ? `no te gusta "${profileHint.value}"` : profileHint.type === "loved_ingredient" ? `te encanta "${profileHint.value}"` : `tienes "${profileHint.value}"`}?`}
+                {t(
+                  profileHint.type === "possible_allergy" ? "hint.allergy_question"
+                  : profileHint.type === "disliked_ingredient" ? "hint.disliked_question"
+                  : profileHint.type === "loved_ingredient" ? "hint.loved_question"
+                  : "hint.has_question",
+                  { value: profileHint.value },
+                )}
               </span>
               <button onClick={() => profileHint.type === "possible_allergy"
-                ? confirm(`¿Agregar "${profileHint.value}" como alergia?`) && handleSaveHint("allergies", profileHint.value)
+                ? confirm(t("hint.allergy_confirm", { value: profileHint.value })) && handleSaveHint("allergies", profileHint.value)
                 : handleSaveHint(profileHint.type, profileHint.value)
               } className="ml-auto rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700 hover:bg-blue-200 dark:bg-blue-800 dark:text-blue-300">
                 Sí, guardar

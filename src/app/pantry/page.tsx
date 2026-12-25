@@ -160,7 +160,7 @@ export default function PantryPage() {
           <label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-zinc-300 p-10 hover:border-orange-300 dark:hover:border-orange-600">
             <Camera className="h-10 w-10 text-zinc-400" />
             <span className="text-sm text-zinc-500 dark:text-zinc-400">{t("pantry.upload_hint")}</span>
-            <span className="text-xs text-zinc-400">HEIC, JPEG, PNG — hasta 5 fotos</span>
+            <span className="text-xs text-zinc-400">{t("pantry.formats_hint")}</span>
             <input type="file" accept="image/*,.heic,.heif" capture="environment" multiple onChange={handleFileSelect} className="hidden" />
           </label>
         ) : (
@@ -197,7 +197,7 @@ export default function PantryPage() {
               </Button>
               <label className="flex-1 cursor-pointer">
                 <Button variant="outline" size="sm" className="w-full text-xs" asChild>
-                  <span>+ Agregar más fotos</span>
+                  <span>{t("pantry.add_more_photos")}</span>
                 </Button>
                 <input type="file" accept="image/*,.heic,.heif" capture="environment" multiple onChange={handleFileSelect} className="hidden" />
               </label>

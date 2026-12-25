@@ -6,18 +6,23 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GOAL_CATALOG, type Goal } from "@/lib/nutrition/targets";
+import { useI18n } from "@/lib/i18n-context";
 
+// `value` stays in Spanish on purpose: it is stored in the profile and handed
+// to the AI prompt, which asks for recipes in Spanish. Only `labelKey` is what
+// anybody reads.
 const COMMON_ALLERGIES = [
-  { value: "maní", label: "🥜 Maní", field: "allergies" as const },
-  { value: "mariscos", label: "🦐 Mariscos", field: "allergies" as const },
-  { value: "lácteos", label: "🥛 Lácteos", field: "allergies" as const },
-  { value: "huevo", label: "🥚 Huevo", field: "allergies" as const },
-  { value: "gluten", label: "🌾 Sin gluten", field: "restrictions" as const },
-  { value: "vegetariano", label: "🥩 Vegetariano/a", field: "restrictions" as const },
-  { value: "vegano", label: "🌱 Vegano/a", field: "restrictions" as const },
+  { value: "maní", labelKey: "allergy.mani", field: "allergies" as const },
+  { value: "mariscos", labelKey: "allergy.mariscos", field: "allergies" as const },
+  { value: "lácteos", labelKey: "allergy.lacteos", field: "allergies" as const },
+  { value: "huevo", labelKey: "allergy.huevo", field: "allergies" as const },
+  { value: "gluten", labelKey: "allergy.gluten", field: "restrictions" as const },
+  { value: "vegetariano", labelKey: "allergy.vegetariano", field: "restrictions" as const },
+  { value: "vegano", labelKey: "allergy.vegano", field: "restrictions" as const },
 ];
 
 export default function BienvenidaPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
   const [selectedRestrictions, setSelectedRestrictions] = useState<string[]>([]);
@@ -80,7 +85,7 @@ export default function BienvenidaPage() {
     <div className="mx-auto w-full max-w-xl px-4 py-10 pb-24">
       <div className="mb-8 text-center">
         <span className="text-5xl">🍳</span>
-        <h1 className="mt-4 text-title font-bold tracking-tight">Hagamos recetas para ti</h1>
+        <h1 className="mt-4 text-title font-bold tracking-tight">{t("welcome.title")}</h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
           20 segundos y empezamos a cocinar. Todo es opcional.
         </p>
@@ -101,7 +106,7 @@ export default function BienvenidaPage() {
                     ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300"
                     : "bg-surface-2 text-zinc-600 hover:bg-line dark:text-zinc-400"
                 }`}>
-                {chip.label}
+                {t(chip.labelKey)}
               </button>
             );
           })}
@@ -142,7 +147,7 @@ export default function BienvenidaPage() {
                     ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300"
                     : "bg-surface-2 text-zinc-600 hover:bg-line dark:text-zinc-400"
                 }`}>
-                {g.emoji} {g.label}
+                {g.emoji} {t(`goals.${g.id}`)}
               </button>
             );
           })}

@@ -103,16 +103,16 @@ export type ValidationResult =
   | { ok: false; error: string };
 
 export function validateIngredients(input: unknown): ValidationResult {
-  if (!Array.isArray(input)) return { ok: false, error: "ingredients debe ser un arreglo" };
+  if (!Array.isArray(input)) return { ok: false, error: "api_error.ingredients_must_be_array" };
 
   const value: EditableIngredient[] = [];
   for (const raw of input) {
     if (typeof raw !== "object" || raw === null) {
-      return { ok: false, error: "Cada ingrediente debe ser un objeto" };
+      return { ok: false, error: "api_error.ingredient_must_be_object" };
     }
     const ing = raw as Record<string, unknown>;
     if (typeof ing.name !== "string" || !ing.name.trim()) {
-      return { ok: false, error: "Cada ingrediente necesita un nombre" };
+      return { ok: false, error: "api_error.ingredient_needs_name" };
     }
     if (ing.quantity != null && (typeof ing.quantity !== "number" || !Number.isFinite(ing.quantity))) {
       return { ok: false, error: `Cantidad invalida en "${ing.name}"` };

@@ -2,12 +2,12 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { signOut } from "next-auth/react";
-import { Check, X, Globe, LogOut, Brain, ArrowRight, ChevronRight, Minus, Plus } from "lucide-react";
+import { Check, LogOut, ChevronRight, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TagInput } from "@/components/ui/TagInput";
 import { useI18n } from "@/lib/i18n-context";
-import { GOAL_CATALOG, type Goal } from "@/lib/nutrition/targets";
+import { type Goal } from "@/lib/nutrition/targets";
 
 type Lang = "es" | "en";
 
@@ -94,7 +94,7 @@ export default function SettingsPage() {
     });
   }, []);
 
-  const genLabel = generationCount === 1 ? "1 generación este mes" : `${generationCount} generaciones este mes`;
+  const genLabel = t(generationCount === 1 ? "settings.generations_one" : "settings.generations_other", { n: generationCount });
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
@@ -104,7 +104,7 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-title font-bold tracking-tight">{t("settings.title")}</h1>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Lo que Fulse usa para cocinar a tu medida.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("settings.profile_subtitle")}</p>
           </div>
           {saved !== "idle" && (
             <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-opacity ${saved ==="saving" ? "border-zinc-300 text-zinc-400 dark:border-zinc-600" : "border-green-300 text-green-600 dark:border-green-800 dark:text-green-400"}`}>
@@ -117,32 +117,30 @@ export default function SettingsPage() {
 
       {/* A — Mi objetivo */}
       <section className="mb-8">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">Mi objetivo</p>
-        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">Elige uno. Fulse ajusta cada receta a esta meta.</p>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">{t("settings.main_goal")}</p>
+        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">{t("settings.main_goal_help")}</p>
 
         <div className="flex flex-wrap gap-2 mb-4">
           {MAIN_GOALS.map((g) => {
-            const info = GOAL_CATALOG.find((c) => c.id === g);
             const active = g === mainGoal;
             return (
               <button key={g} onClick={() => setMainGoal(g)}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${active ? "bg-orange-500 text-white" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>
-                {info?.label ?? g}
+                {t(`goals.${g}`)}
               </button>
             );
           })}
         </div>
 
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">Ajustes</p>
-        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">Opcionales. Se apilan sobre tu meta, no la reemplazan.</p>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">{t("settings.adjustments")}</p>
+        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">{t("settings.adjustments_help")}</p>
         <div className="flex flex-wrap gap-2">
           {ADJUSTMENTS.map((g) => {
-            const info = GOAL_CATALOG.find((c) => c.id === g);
             const active = activeAdjustments.includes(g);
             return (
               <button key={g} onClick={() => toggleAdjustment(g)}
                 className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${active ? "bg-orange-100 text-orange-700 ring-1 ring-orange-400 dark:bg-orange-900/40 dark:text-orange-300" : "bg-surface-2 text-zinc-500 hover:bg-line dark:text-zinc-400"}`}>
-                {info?.label ?? g}
+                {t(`goals.${g}`)}
               </button>
             );
           })}
@@ -157,7 +155,7 @@ export default function SettingsPage() {
             <span className="text-sm font-semibold">{t("memory.title")}</span>
             <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-900/40 dark:text-orange-400">AUTOMÁTICO</span>
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">Fulse aprende en silencio de lo que cocinas y guardas. Esto ya lo detectó:</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">{t("settings.learned_intro")}</p>
           <div className="flex items-center gap-1 text-xs font-medium text-orange-600 dark:text-orange-400">
             Ver y editar lo aprendido <ChevronRight className="h-3 w-3" />
           </div>
@@ -166,10 +164,10 @@ export default function SettingsPage() {
 
       {/* C — Tu cuerpo */}
       <section className="mb-8">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">Tu cuerpo</p>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">{t("settings.body_section")}</p>
         <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
           Opcional. Afina porciones y macros.{" "}
-          <button onClick={() => setPrivacyOpen(!privacyOpen)} className="text-orange-500 hover:underline">Por qué lo pedimos</button>
+          <button onClick={() => setPrivacyOpen(!privacyOpen)} className="text-orange-500 hover:underline">{t("settings.why_we_ask")}</button>
         </p>
 
         {privacyOpen && (
@@ -208,7 +206,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <div>
-            <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">Sexo · para estimar macros</p>
+            <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">{t("settings.sex_help")}</p>
             <div className="flex gap-2">
               {[
                 { value: "m", label: t("settings.body_sex_m") },
@@ -227,15 +225,15 @@ export default function SettingsPage() {
 
       {/* D — Tu cocina y gustos */}
       <section className="mb-8">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">Tu cocina y gustos</p>
-        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">Lo que más cambia el resultado de cada receta.</p>
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[1.4px] text-zinc-400">{t("settings.kitchen_section")}</p>
+        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">{t("settings.kitchen_help")}</p>
 
         <div className="space-y-4">
-          <TagInput label={t("settings.allergies")} values={profile.allergies} onChange={(allergies) => patchAndSave({ allergies })} placeholder="agrega una…" />
-          <TagInput label={t("settings.restrictions")} values={profile.restrictions} onChange={(restrictions) => patchAndSave({ restrictions })} placeholder="sin gluten, bajo en azúcar…" />
+          <TagInput label={t("settings.allergies")} values={profile.allergies} onChange={(allergies) => patchAndSave({ allergies })} placeholder={t("settings.allergies_placeholder")} />
+          <TagInput label={t("settings.restrictions")} values={profile.restrictions} onChange={(restrictions) => patchAndSave({ restrictions })} placeholder={t("settings.restrictions_placeholder")} />
           <TagInput label={t("settings.disliked")} values={profile.dislikedIngredients} onChange={(dislikedIngredients) => patchAndSave({ dislikedIngredients })} placeholder="cilantro…" />
-          <TagInput label={t("settings.loved")} values={profile.lovedIngredients} onChange={(lovedIngredients) => patchAndSave({ lovedIngredients })} placeholder="ajo, limón…" />
-          <TagInput label={t("settings.equipment")} values={profile.equipment} onChange={(equipment) => patchAndSave({ equipment })} placeholder="olla a presión, horno…" />
+          <TagInput label={t("settings.loved")} values={profile.lovedIngredients} onChange={(lovedIngredients) => patchAndSave({ lovedIngredients })} placeholder={t("settings.loved_placeholder")} />
+          <TagInput label={t("settings.equipment")} values={profile.equipment} onChange={(equipment) => patchAndSave({ equipment })} placeholder={t("settings.equipment_placeholder")} />
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">{t("settings.servings")}</label>
@@ -264,7 +262,7 @@ export default function SettingsPage() {
             {(["es", "en"] as Lang[]).map((l) => (
               <button key={l} onClick={() => setLang(l)}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${lang === l ? "bg-surface text-foreground shadow-sm" : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"}`}>
-                {l === "es" ? "Español" : "English"}
+                {t(l === "es" ? "settings.lang_es" : "settings.lang_en")}
               </button>
             ))}
           </div>

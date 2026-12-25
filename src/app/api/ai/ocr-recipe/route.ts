@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
         isRecipe: false,
         confidence: "low" as const,
         recipe: null,
-        warnings: ["No se pudo extraer texto de la imagen"],
+        warnings: ["api_error.ocr_no_text"],
       });
     }
 

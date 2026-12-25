@@ -71,9 +71,14 @@ describe("generatedRecipeSchema", () => {
   });
 
   it("rejects missing title field", () => {
-    const { title, ...rest } = validRecipe;
-    const result = generatedRecipeSchema.safeParse(rest);
+    const result = generatedRecipeSchema.safeParse({ ...validRecipe, title: undefined });
     expect(result.success).toBe(false);
+  });
+
+  it("complains about an empty title with a key, not a Spanish sentence", () => {
+    const result = generatedRecipeSchema.safeParse({ ...validRecipe, title: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe("api_error.title_required");
   });
 
   it("rejects non-array tags", () => {

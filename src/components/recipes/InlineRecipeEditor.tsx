@@ -70,7 +70,7 @@ export function InlineRecipeEditor({ recipe, onSave, onCancel, t }: InlineRecipe
         <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{t("edit.ingredients_label")}</label>
         <textarea value={ingredientsText} onChange={(e) => setIngredientsText(e.target.value)}
           className="w-full min-h-24 rounded-2xl border border-line bg-surface p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-          placeholder="200 g de pasta&#10;3 cucharadas de pesto&#10;sal — al gusto" />
+          placeholder={t("edit.ingredients_placeholder")} />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">{t("edit.steps_label")}</label>

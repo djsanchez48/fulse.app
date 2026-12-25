@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Edit2, Trash2, Check, X, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n-context";
 
 interface CollectionItem {
   id: string; name: string; emoji: string | null;
@@ -13,6 +14,7 @@ interface CollectionItem {
 const EMOJIS = ["⭐", "🍳", "🥗", "🍝", "🍰", "🥩", "🍗", "🌮", "🍕", "🥑", "🍜", "🫗", "🍲", "🥞", "🌯", "🥘"];
 
 export function CollectionManager() {
+  const { t } = useI18n();
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -49,7 +51,7 @@ export function CollectionManager() {
   }
 
   async function deleteCollection(id: string) {
-    if (!confirm("¿Eliminar esta lista? Las recetas no se borrarán.")) return;
+    if (!confirm(t("collections.delete_confirm"))) return;
     await fetch(`/api/collections/${id}`, { method: "DELETE" });
     setCollections((prev) => prev.filter((c) => c.id !== id));
   }
@@ -91,7 +93,7 @@ export function CollectionManager() {
       </div>
 
       <div className="rounded-lg border border-line p-3">
-        <p className="mb-2 text-xs text-zinc-400">Nueva lista</p>
+        <p className="mb-2 text-xs text-zinc-400">{t("collections.new")}</p>
         <div className="flex flex-wrap gap-1 mb-2">
           {EMOJIS.map((e) => (
             <button key={e} onClick={() => setNewEmoji(e)}
@@ -101,7 +103,7 @@ export function CollectionManager() {
           ))}
         </div>
         <div className="flex gap-2">
-          <Input placeholder="Nombre de la lista" value={newName} onChange={(e) => setNewName(e.target.value)}
+          <Input placeholder={t("collections.name_placeholder")} value={newName} onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()} className="text-sm" />
           <Button size="sm" onClick={handleCreate} disabled={!newName.trim()}>
             <Plus className="h-4 w-4" />

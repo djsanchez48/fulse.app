@@ -13,7 +13,6 @@ import { buildRequestKey, isListLoading } from "@/lib/recipes/list-state";
 import { TAP_TARGET_CLASS } from "@/lib/layout/touch";
 import Link from "next/link";
 
-interface Collection { id: string; name: string; emoji: string | null; _count: { recipes: number }; }
 interface RecipeItem {
   id: string; title: string; description: string | null;
   prepTimeMinutes: number | null; cookTimeMinutes: number | null;
@@ -115,7 +114,7 @@ export default function RecipesPage() {
 
         {showManager && (
           <div className="mb-4">
-            <h3 className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">Gestionar listas</h3>
+            <h3 className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("collections.manage")}</h3>
             <CollectionManager />
           </div>
         )}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { ChevronDown, Check } from "lucide-react";
+import { useI18n } from "@/lib/i18n-context";
 
 interface CollectionItem {
   id: string; name: string; emoji: string | null;
@@ -12,6 +13,7 @@ export function CollectionDropdown({ activeId, onSelect }: {
   activeId: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const { t } = useI18n();
   const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -29,7 +31,7 @@ export function CollectionDropdown({ activeId, onSelect }: {
       >
         <span className="flex items-center gap-2 truncate">
           <span>{active?.emoji || "📋"}</span>
-          <span className="font-medium">{active?.name || "Todas las recetas"}</span>
+          <span className="font-medium">{active?.name || t("collections.all")}</span>
           {activeId && <span className="text-zinc-400">{active?._count.recipes}</span>}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -44,7 +46,7 @@ export function CollectionDropdown({ activeId, onSelect }: {
               className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-surface-2"
             >
               <span>📋</span>
-              <span className="font-medium">Todas las recetas</span>
+              <span className="font-medium">{t("collections.all")}</span>
               {!activeId && <Check className="ml-auto h-4 w-4 text-orange-500" />}
             </button>
             {collections.map((col) => (

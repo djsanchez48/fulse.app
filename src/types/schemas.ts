@@ -9,7 +9,7 @@ export const recipeIngredientSchema = z.object({
 });
 
 export const generatedRecipeSchema = z.object({
-  title: z.string().min(1, "El título es obligatorio"),
+  title: z.string().min(1, "api_error.title_required"),
   description: z.string(),
   prepTimeMinutes: z.number().int().min(0),
   cookTimeMinutes: z.number().int().min(0),
@@ -17,8 +17,8 @@ export const generatedRecipeSchema = z.object({
   tags: z.array(z.string()),
   ingredients: z
     .array(recipeIngredientSchema)
-    .min(1, "Debe tener al menos un ingrediente"),
-  steps: z.array(z.string().min(1)).min(1, "Debe tener al menos un paso"),
+    .min(1, "api_error.ingredients_required"),
+  steps: z.array(z.string().min(1)).min(1, "api_error.steps_required"),
   nutrition: z.object({
     caloriesPerServing: z.number().int().min(0),
     proteinG: z.number().min(0),

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 type Lang = "es" | "en";
 
@@ -284,6 +284,76 @@ const translations = {
     "goals.economico": "Comer económico",
 
     "ai.system_prompt": "Eres un chef experto. Genera UNA receta basada en la conversación con el usuario.\nSi el usuario pide ajustes a una receta anterior, devuelve la receta COMPLETA corregida.\n\nPerfil del usuario (respétalo SIEMPRE, sin que lo repita):\n- Alergias: {allergies} — NUNCA incluir estos ingredientes\n- Restricciones: {restrictions}\n- No le gusta: {dislikedIngredients} — evitarlos\n- Le encanta: {lovedIngredients} — favorecerlos cuando tenga sentido\n- Equipo disponible: {equipment} — solo proponer técnicas posibles con este equipo\n- Porciones por defecto si no especifica: {defaultServings}\n\nResponde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta, sin texto adicional:\n{{\n  \"title\": \"string\",\n  \"description\": \"string breve y apetitosa (1-2 frases)\",\n  \"prepTimeMinutes\": number,\n  \"cookTimeMinutes\": number,\n  \"servings\": number,\n  \"tags\": [\"string\"],\n  \"ingredients\": [\n    {{\n      \"name\": \"string en minúsculas y singular\",\n      \"quantity\": number | null,\n      \"unit\": \"string o null\",\n      \"quantityText\": \"string o null\",\n      \"note\": \"string o null\"\n    }}\n  ],\n  \"steps\": [\"string\"]\n}}\nUsa ingredientes que se consigan en un supermercado normal, y unidades métricas o caseras.\n\nUna receta tuya tiene que valer la pena frente a la versión obvia del mismo plato. Dale UNA idea que la levante: una técnica que cambie el resultado, un contraste de textura, un ingrediente que no se esperaba ahí, un orden distinto. UNA, no cinco: tiene que seguir siendo cocinable un martes por la noche. Dila en la descripción, en lenguaje de cocina, sin presumir.\n\nNo repitas el mismo molde en cada receta. Si todo lo que propones termina siendo proteína + arroz + vegetal, estás fallando.",
+
+    "allergy.mani": "🥜 Maní",
+    "allergy.mariscos": "🦐 Mariscos",
+    "allergy.lacteos": "🥛 Lácteos",
+    "allergy.huevo": "🥚 Huevo",
+    "allergy.gluten": "🌾 Sin gluten",
+    "allergy.vegetariano": "🥩 Vegetariano/a",
+    "allergy.vegano": "🌱 Vegano/a",
+
+    "settings.generations_one": "1 generación este mes",
+    "settings.generations_other": "{n} generaciones este mes",
+
+    "hint.allergy_question": "Eso suena a alergia — ¿la agrego a tu perfil para nunca incluir \"{value}\"?",
+    "hint.disliked_question": "¿Guardo que no te gusta \"{value}\"?",
+    "hint.loved_question": "¿Guardo que te encanta \"{value}\"?",
+    "hint.has_question": "¿Guardo que tienes \"{value}\"?",
+    "hint.allergy_confirm": "¿Agregar \"{value}\" como alergia?",
+
+    "recipe.servings_one": "{n} porción",
+    "recipe.servings_other": "{n} porciones",
+
+    "memory.event_saved": "Guardada",
+    "memory.event_collected": "Añadida a lista",
+    "memory.event_cooked": "Cocinada",
+    "memory.event_deleted": "Borrada",
+    "memory.event_draft_discarded": "Borrador descartado",
+    "memory.knowledge_placeholder": "Ej: Hago CrossFit a las 5am, desayuno 7-8am. Días de descanso como algo más ligero. Prefiero recetas rápidas de noche...",
+
+    "collections.all": "Todas las recetas",
+    "collections.delete_confirm": "¿Eliminar esta lista? Las recetas no se borrarán.",
+
+    "draft.discard_confirm": "¿Descartar este borrador? No se puede deshacer.",
+
+    "share.ingredients_heading": "Ingredientes",
+    "share.steps_heading": "Preparación",
+    "share.footer": "— Compartido desde Fulse",
+
+
+    "settings.profile_subtitle": "Lo que Fulse usa para cocinar a tu medida.",
+    "settings.main_goal": "Mi objetivo",
+    "settings.main_goal_help": "Elige uno. Fulse ajusta cada receta a esta meta.",
+    "settings.adjustments": "Ajustes",
+    "settings.adjustments_help": "Opcionales. Se apilan sobre tu meta, no la reemplazan.",
+    "settings.learned_intro": "Fulse aprende en silencio de lo que cocinas y guardas. Esto ya lo detectó:",
+    "settings.body_section": "Tu cuerpo",
+    "settings.why_we_ask": "Por qué lo pedimos",
+    "settings.sex_help": "Sexo · para estimar macros",
+    "settings.kitchen_section": "Tu cocina y gustos",
+    "settings.kitchen_help": "Lo que más cambia el resultado de cada receta.",
+
+    "create.import_error": "Error al importar",
+    "create.scan_error": "Error al escanear",
+
+    "welcome.title": "Hagamos recetas para ti",
+
+    "pantry.formats_hint": "HEIC, JPEG, PNG — hasta 5 fotos",
+    "pantry.add_more_photos": "+ Agregar más fotos",
+
+    "collections.manage": "Gestionar listas",
+    "collections.new": "Nueva lista",
+    "collections.name_placeholder": "Nombre de la lista",
+
+    "edit.ingredients_placeholder": "200 g de pasta\n3 cucharadas de pesto\nsal — al gusto",
+
+    "api_error.ingredients_required": "Debe tener al menos un ingrediente",
+    "api_error.steps_required": "Debe tener al menos un paso",
+    "api_error.ingredients_must_be_array": "ingredients debe ser un arreglo",
+    "api_error.ingredient_must_be_object": "Cada ingrediente debe ser un objeto",
+    "api_error.ingredient_needs_name": "Cada ingrediente necesita un nombre",
+    "api_error.ocr_no_text": "No se pudo extraer texto de la imagen",
   },
 
   en: {
@@ -599,13 +669,85 @@ Use ingredients available at a normal supermarket, and metric or home cooking un
 A recipe of yours has to be worth it compared to the obvious version of the same dish. Give it ONE idea that lifts it: a technique that changes the result, a texture contrast, an ingredient nobody expected there, a different order. ONE, not five: it still has to be cookable on a Tuesday night. Say it in the description, in cooking language, without showing off.
 
 Don't repeat the same mold in every recipe. If everything you propose ends up being protein + rice + vegetable, you are failing.`,
+
+    "allergy.mani": "🥜 Peanuts",
+    "allergy.mariscos": "🦐 Shellfish",
+    "allergy.lacteos": "🥛 Dairy",
+    "allergy.huevo": "🥚 Egg",
+    "allergy.gluten": "🌾 Gluten-free",
+    "allergy.vegetariano": "🥩 Vegetarian",
+    "allergy.vegano": "🌱 Vegan",
+
+    "settings.generations_one": "1 generation this month",
+    "settings.generations_other": "{n} generations this month",
+
+    "hint.allergy_question": "That sounds like an allergy — should I add it to your profile so \"{value}\" never shows up?",
+    "hint.disliked_question": "Want me to remember you dislike \"{value}\"?",
+    "hint.loved_question": "Want me to remember you love \"{value}\"?",
+    "hint.has_question": "Want me to remember you have \"{value}\"?",
+    "hint.allergy_confirm": "Add \"{value}\" as an allergy?",
+
+    "recipe.servings_one": "{n} serving",
+    "recipe.servings_other": "{n} servings",
+
+    "memory.event_saved": "Saved",
+    "memory.event_collected": "Added to list",
+    "memory.event_cooked": "Cooked",
+    "memory.event_deleted": "Deleted",
+    "memory.event_draft_discarded": "Draft discarded",
+    "memory.knowledge_placeholder": "E.g. I do CrossFit at 5am, breakfast 7-8am. On rest days I eat lighter. I prefer quick recipes at night...",
+
+    "collections.all": "All recipes",
+    "collections.delete_confirm": "Delete this list? The recipes will not be deleted.",
+
+    "draft.discard_confirm": "Discard this draft? This cannot be undone.",
+
+    "share.ingredients_heading": "Ingredients",
+    "share.steps_heading": "Steps",
+    "share.footer": "— Shared from Fulse",
+
+
+    "settings.profile_subtitle": "What Fulse uses to cook for you.",
+    "settings.main_goal": "My goal",
+    "settings.main_goal_help": "Pick one. Fulse tunes every recipe to it.",
+    "settings.adjustments": "Adjustments",
+    "settings.adjustments_help": "Optional. They stack on your goal, they don't replace it.",
+    "settings.learned_intro": "Fulse quietly learns from what you cook and save. Here is what it picked up:",
+    "settings.body_section": "Your body",
+    "settings.why_we_ask": "Why we ask",
+    "settings.sex_help": "Sex · to estimate macros",
+    "settings.kitchen_section": "Your kitchen and tastes",
+    "settings.kitchen_help": "What changes the result of a recipe the most.",
+
+    "create.import_error": "Import failed",
+    "create.scan_error": "Scan failed",
+
+    "welcome.title": "Let's make recipes for you",
+
+    "pantry.formats_hint": "HEIC, JPEG, PNG — up to 5 photos",
+    "pantry.add_more_photos": "+ Add more photos",
+
+    "collections.manage": "Manage lists",
+    "collections.new": "New list",
+    "collections.name_placeholder": "List name",
+
+    "edit.ingredients_placeholder": "200 g pasta\n3 tablespoons pesto\nsalt — to taste",
+
+    "api_error.ingredients_required": "It must have at least one ingredient",
+    "api_error.steps_required": "It must have at least one step",
+    "api_error.ingredients_must_be_array": "ingredients must be an array",
+    "api_error.ingredient_must_be_object": "Each ingredient must be an object",
+    "api_error.ingredient_needs_name": "Each ingredient needs a name",
+    "api_error.ocr_no_text": "Could not extract text from the image",
   },
 };
+
+type TranslationVars = Record<string, string | number>;
 
 interface I18nContextType {
   lang: Lang;
   setLang: (l: Lang) => void;
-  t: (key: string) => string;
+  t: (key: string, vars?: TranslationVars) => string;
 }
 
 const I18nContext = createContext<I18nContextType>({
@@ -614,21 +756,57 @@ const I18nContext = createContext<I18nContextType>({
   t: (key) => key,
 });
 
+/** Mirrors interpolate() in i18n.ts. See the note there. */
+function interpolate(template: string, vars?: TranslationVars): string {
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (hole, name: string) =>
+    name in vars ? String(vars[name]) : hole,
+  );
+}
+
 function translate(lang: Lang, key: string): string {
   const dict = translations[lang] as Record<string, string>;
   const esDict = translations["es"] as Record<string, string>;
   return dict[key] ?? esDict[key] ?? key;
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("es");
+/**
+ * The chosen language lives in localStorage, which React treats as an external
+ * store. Reading it through useSyncExternalStore is what lets the server render
+ * Spanish and the browser switch to the saved choice without the two disagreeing
+ * about the first paint. Before this, the choice was written and never read
+ * back: picking English lasted until the next reload.
+ */
+const LANG_STORAGE_KEY = "recepia-lang";
+let langListeners: (() => void)[] = [];
 
-  const handleSetLang = (l: Lang) => {
-    setLangState(l);
-    if (typeof window !== "undefined") localStorage.setItem("recepia-lang", l);
+function subscribeToLang(onChange: () => void): () => void {
+  langListeners = [...langListeners, onChange];
+  return () => {
+    langListeners = langListeners.filter((l) => l !== onChange);
   };
+}
 
-  const t = (key: string): string => translate(lang, key);
+function readStoredLang(): Lang {
+  return localStorage.getItem(LANG_STORAGE_KEY) === "en" ? "en" : "es";
+}
+
+/** The server has no localStorage, so it always starts from the default. */
+function readServerLang(): Lang {
+  return "es";
+}
+
+function writeStoredLang(l: Lang): void {
+  localStorage.setItem(LANG_STORAGE_KEY, l);
+  langListeners.forEach((notify) => notify());
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const lang = useSyncExternalStore(subscribeToLang, readStoredLang, readServerLang);
+
+  const handleSetLang = (l: Lang) => writeStoredLang(l);
+
+  const t = (key: string, vars?: TranslationVars): string => interpolate(translate(lang, key), vars);
 
   return (
     <I18nContext.Provider value={{ lang, setLang: handleSetLang, t }}>

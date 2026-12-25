@@ -15,7 +15,7 @@ interface DraftCardProps {
 }
 
 export function DraftCard({ draft, onDelete, onView, onSave }: DraftCardProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [deleting, setDeleting] = useState(false);
 
   return (
@@ -35,7 +35,7 @@ export function DraftCard({ draft, onDelete, onView, onSave }: DraftCardProps) {
         >
           <p className="truncate text-sm font-medium">{draft.recipeJson.title || t("draft.untitled")}</p>
           <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-            &quot;{draft.prompt}&quot; · {new Date(draft.createdAt).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}
+            &quot;{draft.prompt}&quot; · {new Date(draft.createdAt).toLocaleDateString(lang === "en" ? "en-US" : "es-CO", { day: "numeric", month: "short" })}
           </p>
         </button>
 
@@ -49,6 +49,9 @@ export function DraftCard({ draft, onDelete, onView, onSave }: DraftCardProps) {
 
         <button
           onClick={async () => {
+            // Asked for since the button became visible: before it was hidden
+            // behind hover, so it was never hit by accident.
+            if (!confirm(t("draft.discard_confirm"))) return;
             setDeleting(true);
             await fetch(`/api/drafts/${draft.id}`, { method: "DELETE" });
             onDelete(draft.id);

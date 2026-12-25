@@ -103,7 +103,7 @@ export default async function PublicRecipeView({ params }: { params: Promise<{ t
           )}
           {recipe.servings && (
             <Chip variant="neutral">
-              {recipe.servings} {recipe.servings === 1 ? "porción" : "porciones"}
+              {t(GUEST_LANG, recipe.servings === 1 ? "recipe.servings_one" : "recipe.servings_other", { n: recipe.servings })}
             </Chip>
           )}
         </div>

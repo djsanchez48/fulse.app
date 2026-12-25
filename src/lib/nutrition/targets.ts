@@ -2,25 +2,26 @@ export type Goal = "bajar_peso" | "ganar_musculo" | "mas_saludable" | "mantenerm
 
 export interface GoalInfo {
   id: Goal;
-  label: string;
   emoji: string;
 }
 
+/**
+ * Only the emoji lives here. The names are in i18n under `goals.<id>`, where
+ * they already were in both languages while this list duplicated them in
+ * Spanish. The id doubles as the translation key, so adding a goal means adding
+ * its key in both languages or the raw id shows up on screen.
+ */
 export const GOAL_CATALOG: GoalInfo[] = [
-  { id: "bajar_peso", label: "Bajar de peso", emoji: "⚖️" },
-  { id: "ganar_musculo", label: "Ganar masa muscular", emoji: "💪" },
-  { id: "mas_saludable", label: "Comer más saludable", emoji: "🥗" },
-  { id: "mantenerme", label: "Mantenerme", emoji: "⚡" },
-  { id: "mas_proteina", label: "Más proteína", emoji: "🍗" },
-  { id: "menos_azucar", label: "Menos azúcar", emoji: "🍬" },
-  { id: "menos_sal", label: "Menos sal", emoji: "🧂" },
-  { id: "mas_vegetales", label: "Más vegetales", emoji: "🥦" },
-  { id: "economico", label: "Comer económico", emoji: "💸" },
+  { id: "bajar_peso", emoji: "⚖️" },
+  { id: "ganar_musculo", emoji: "💪" },
+  { id: "mas_saludable", emoji: "🥗" },
+  { id: "mantenerme", emoji: "⚡" },
+  { id: "mas_proteina", emoji: "🍗" },
+  { id: "menos_azucar", emoji: "🍬" },
+  { id: "menos_sal", emoji: "🧂" },
+  { id: "mas_vegetales", emoji: "🥦" },
+  { id: "economico", emoji: "💸" },
 ];
-
-export function getGoalInfo(id: Goal): GoalInfo {
-  return GOAL_CATALOG.find((g) => g.id === id) ?? { id, label: id, emoji: "" };
-}
 
 export interface BodyData {
   age?: number | null;
