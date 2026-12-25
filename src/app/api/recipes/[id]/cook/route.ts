@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { extractEventPayloads, trackEvents } from "@/lib/insights/track";
 
 export async function POST(
@@ -8,6 +9,8 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const recipe = await prisma.recipe.findUnique({
       where: { id },
@@ -17,7 +20,9 @@ export async function POST(
       },
     });
 
-    if (!recipe) {
+    // Not mine answers exactly like not there, so the id cannot be used to
+    // confirm that someone else's recipe exists.
+    if (!recipe || recipe.userId !== user.id) {
       return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
@@ -43,7 +48,7 @@ export async function POST(
       3,
       id,
     );
-    trackEvents(cookEvents).catch((err) => console.error("trackEvents error:", err));
+    trackEvents(user.id, cookEvents).catch((err) => console.error("trackEvents error:", err));
 
     return NextResponse.json(updated);
   } catch (error) {

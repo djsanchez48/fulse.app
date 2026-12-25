@@ -1,6 +1,7 @@
 # Fulse — HU: separar los datos por persona
 
-**Estado: Planeado** — plan escrito 2026-12-24, sin empezar
+**Estado: fases 1–3 implementadas ✅ en el código — la migración de la base NO
+se ha corrido.** Plan escrito 2026-12-24, código el mismo día.
 
 ## La decisión de David
 
@@ -132,3 +133,87 @@ y no vale la pena construir administración de usuarios antes del feedback.
 Once personas gastan el presupuesto once veces más rápido, y hoy no hay forma de
 saber quién gastó qué. Con `userId` en `AiGeneration` eso se puede medir, y
 recién ahí un tope por persona tiene sentido.
+
+
+---
+
+## Lo que se hizo (fases 1–3)
+
+### Cómo existe el usuario, y por qué no por donde parecía
+
+Lo obvio era meter la búsqueda del usuario en el callback `jwt` de NextAuth.
+No se puede: `src/proxy.ts` importa `auth` y **corre en el edge**, donde el
+cliente de Prisma ni siquiera carga. Meter la base ahí habría roto la
+autenticación entera de la app.
+
+En vez de eso, `src/lib/auth/current-user.ts`: cada ruta pregunta quién está
+preguntando. `src/auth.ts` no se tocó, así que el borde del edge queda intacto.
+La fila de `User` se crea sola en la primera petición de cada persona, con el
+correo **normalizado** igual que el allowlist — Google no promete respetar los
+puntos, y sin eso la misma persona terminaría con dos cuentas y la mitad de sus
+recetas en cada una.
+
+### La mitad de la red la puso el compilador
+
+Al agregar `userId` obligatorio a los seis modelos, TypeScript empezó a rechazar
+**cada `create` sin dueño**: 36 errores que son 36 lugares que había que mirar.
+Las lecturas no las caza — un `findMany` sin `where` sigue compilando — y por
+eso existe el spec estático.
+
+### Lo que apareció por el camino, que nadie había pedido
+
+Cuatro fugas que no se veían con una sola persona y que con once eran seguras:
+
+1. **`prisma.preferenceEvent.deleteMany()`, sin un solo argumento**, en
+   `/api/profile/memory`. Una persona pidiéndole a la app que la olvide le
+   borraba la memoria a las once.
+2. **`tx.preferenceEvent.findMany` sin dueño** dentro de la transacción de
+   `trackEvents`: guardar una receta te reconstruía el perfil de gustos con los
+   eventos de todo el mundo. Escapó al primer barrido por usar `tx.` y no
+   `prisma.`, y la cazó el spec estático.
+3. **`lazyCleanupDrafts` borraba globalmente.** Dejaba los 10 borradores más
+   nuevos *de la base*, no los tuyos: generar una receta le borraba borradores
+   a otro.
+4. **`collectionIds` se creía a pie juntillas.** Llega en el body, así que
+   alguien podía archivar su receta dentro de una lista ajena. Ahora se
+   comprueba contra las listas propias.
+
+También `/api/profile/health-data` no tenía `try/catch`: un fallo devolvía un
+stack en vez de una key, contra la Regla #6.
+
+### Lo que NO lleva dueño, a propósito
+
+- **`Ingredient`** es un catálogo compartido: "tomate" es el mismo tomate para
+  todos.
+- **`/api/ingredients`** por lo mismo.
+- **`/r/[token]`** busca por `shareToken`, no por id. El token *es* la
+  autorización; pedir sesión ahí rompería justamente los links que se comparten.
+
+### Las dos redes
+
+- **En ejecución** (`tests/behavior/calling-the-api.spec.ts`, +17 casos): manejar
+  las rutas como dos personas distintas y comprobar que la A no lee ni escribe
+  lo de la B. Un 404, no un 403: el id no debe servir para confirmar que la
+  receta de otro existe.
+- **Estática** (`tests/behavior/keeping-my-data-to-myself.spec.ts`): lee el
+  código y falla ante las formas que filtran, para las consultas que **todavía
+  no existen**. Cuatro reglas: toda consulta ancha a un modelo personal nombra
+  un dueño; todo archivo que busca por id compara el dueño; toda ruta sabe quién
+  pregunta; `id: "main"` no vuelve nunca.
+
+**14 roturas a propósito, 14 cazadas.** Dos intentos no fallaron al principio:
+uno porque el test usaba un mock que devolvía lo mismo con filtro y sin filtro
+(no distinguía nada), y otro porque la regla del schema hacía match con el
+`@@unique` **comentado**. Los dos eran defectos de la prueba, no del código, y
+están arreglados.
+
+## Lo que falta, y es tuyo decidirlo
+
+1. **Correr la migración.** Está escrita en
+   `prisma/manual-migrations/001-split-by-user.sql`, sin correr. Es el paso que
+   no se deshace: 128 filas pasan a ser tuyas. Pide respaldo antes, y hay que
+   escribirle tu correo en la línea marcada.
+2. **Los links `/r/<token>` que ya compartiste** siguen funcionando igual. La
+   migración no los toca.
+3. **Fases 4 y 5** (el tope de gasto y sumar los correos) siguen pendientes. El
+   `userId` en `AiGeneration` ya está, que es lo que hacía falta para medir.

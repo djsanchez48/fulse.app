@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { detectIngredientsFromImage } from "@/lib/ai/vision";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
+    void user; // identified for the per-person spend cap, step 7 of the plan
     const { image } = await req.json();
 
     if (!image) {

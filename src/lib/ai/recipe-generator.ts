@@ -145,31 +145,38 @@ async function validateAndRetry(
   }
 }
 
-async function lazyCleanupDrafts() {
-  const count = await prisma.generationDraft.count();
+/**
+ * Keeps one person's draft strip short. Scoped to them on purpose: unscoped,
+ * generating a recipe would delete somebody else's drafts, because the ten
+ * newest in the whole database are not the ten newest of anyone in particular.
+ */
+async function lazyCleanupDrafts(userId: string) {
+  const count = await prisma.generationDraft.count({ where: { userId } });
   if (count >= 10) {
     const toDelete = await prisma.generationDraft.findMany({
+      where: { userId },
       orderBy: { createdAt: "asc" },
       take: count - 9,
       select: { id: true },
     });
     await prisma.generationDraft.deleteMany({
-      where: { id: { in: toDelete.map((d) => d.id) } },
+      where: { userId, id: { in: toDelete.map((d) => d.id) } },
     });
   }
 
   const ninetyDaysAgo = new Date();
   ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
   await prisma.generationDraft.deleteMany({
-    where: { createdAt: { lt: ninetyDaysAgo } },
+    where: { userId, createdAt: { lt: ninetyDaysAgo } },
   });
 }
 
 export async function generateRecipe(
+  userId: string,
   messages: { role: "system" | "user" | "assistant"; content: string }[],
 ): Promise<GeneratedRecipe & { draftId: string }> {
   const profile = await prisma.userProfile.findUnique({
-    where: { id: "main" },
+    where: { userId },
   });
 
   const rawProfile = profile ?? {
@@ -213,10 +220,11 @@ export async function generateRecipe(
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
       promptTokens: response.usage?.prompt_tokens,
       completionTokens: response.usage?.completion_tokens,
+      userId,
     },
   });
 
-  await lazyCleanupDrafts();
+  await lazyCleanupDrafts(userId);
 
   const lastUserMessage = messages
     .filter((m) => m.role === "user")
@@ -226,6 +234,7 @@ export async function generateRecipe(
     data: {
       prompt: lastUserMessage?.content ?? "",
       recipeJson: JSON.parse(JSON.stringify(recipe)),
+      userId,
     },
   });
 

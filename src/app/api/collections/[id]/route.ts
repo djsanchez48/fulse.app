@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function PATCH(
   req: NextRequest,
@@ -7,10 +8,15 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
+
     const { name, emoji } = await req.json();
 
+    // Someone else's list answers exactly like one that does not exist: the
+    // id must not become a way of finding out what other people have.
     const existing = await prisma.collection.findUnique({ where: { id } });
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json(
         { error: "api_error.collection_not_found" },
         { status: 404 },
@@ -42,9 +48,11 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const existing = await prisma.collection.findUnique({ where: { id } });
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json(
         { error: "api_error.collection_not_found" },
         { status: 404 },

@@ -56,7 +56,7 @@ async function validateAndRetry(
   }
 }
 
-export async function parseRecipe(text: string): Promise<ParsedRecipeResult> {
+export async function parseRecipe(userId: string, text: string): Promise<ParsedRecipeResult> {
   const response = await deepseek.chat.completions.create({
     model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
     messages: [
@@ -75,6 +75,7 @@ export async function parseRecipe(text: string): Promise<ParsedRecipeResult> {
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
       promptTokens: response.usage?.prompt_tokens,
       completionTokens: response.usage?.completion_tokens,
+      userId,
     },
   });
 

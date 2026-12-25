@@ -10,11 +10,19 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log("🌱 Seeding database...");
 
+  // Everything below hangs off a person now. The seed owns a demo account of
+  // its own so it can never quietly attach sample recipes to a real one.
+  const user = await prisma.user.upsert({
+    where: { email: "seed@fulse.local" },
+    update: {},
+    create: { email: "seed@fulse.local", name: "Seed" },
+  });
+
   await prisma.userProfile.upsert({
-    where: { id: "main" },
+    where: { userId: user.id },
     update: {},
     create: {
-      id: "main",
+      userId: user.id,
       allergies: [],
       restrictions: [],
       dislikedIngredients: [],
@@ -26,9 +34,10 @@ async function main() {
   console.log("  ✓ UserProfile");
 
   await prisma.collection.upsert({
-    where: { name: "⭐ Favoritas" },
+    where: { userId_name: { userId: user.id, name: "⭐ Favoritas" } },
     update: {},
-    create: { name: "⭐ Favoritas", emoji: "⭐" },
+    create: {
+      userId: user.id, name: "⭐ Favoritas", emoji: "⭐" },
   });
   console.log("  ✓ Collection: ⭐ Favoritas");
 
@@ -49,6 +58,7 @@ async function main() {
         servings: 2,
         tags: ["rápido", "italiana", "vegetariano"],
         source: "manual",
+        userId: user.id,
         ingredients: {
           create: [
             {
@@ -113,6 +123,7 @@ async function main() {
         servings: 4,
         tags: ["colombiana", "almuerzo", "pollo"],
         source: "manual",
+        userId: user.id,
         ingredients: {
           create: [
             {

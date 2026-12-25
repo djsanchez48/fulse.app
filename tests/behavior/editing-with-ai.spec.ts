@@ -75,7 +75,7 @@ beforeEach(() => {
 
 describe("Given I ask for an adjustment on a recipe I already tuned", () => {
   it("when the AI edits, then it works in deterministic mode, not creative", async () => {
-    await adjustRecipe(recipe, "dobla las porciones");
+    await adjustRecipe("u_test", recipe, "dobla las porciones");
 
     // Editing must give the same result every time. DeepSeek defaults to 1.0,
     // and with that it rewrote between 1 and 5 of 5 steps depending on the run.
@@ -83,7 +83,7 @@ describe("Given I ask for an adjustment on a recipe I already tuned", () => {
   });
 
   it("when the AI edits, then it does NOT get the recipe-generation prompt", async () => {
-    await adjustRecipe(recipe, "dobla las porciones");
+    await adjustRecipe("u_test", recipe, "dobla las porciones");
 
     const system = mockCreate.mock.calls[0][0].messages[0].content as string;
     expect(system).toContain("editor de recetas");
@@ -91,7 +91,7 @@ describe("Given I ask for an adjustment on a recipe I already tuned", () => {
   });
 
   it("when the AI edits, then it is not asked for nutrition or preference detection", async () => {
-    await adjustRecipe(recipe, "dobla las porciones");
+    await adjustRecipe("u_test", recipe, "dobla las porciones");
 
     const system = mockCreate.mock.calls[0][0].messages[0].content as string;
     expect(system).not.toContain("nutriBadges");
@@ -99,7 +99,7 @@ describe("Given I ask for an adjustment on a recipe I already tuned", () => {
   });
 
   it("when the AI edits, then my allergies and my equipment are still law", async () => {
-    await adjustRecipe(recipe, "dobla las porciones");
+    await adjustRecipe("u_test", recipe, "dobla las porciones");
 
     const system = mockCreate.mock.calls[0][0].messages[0].content as string;
     expect(system).toContain("maní");
@@ -126,11 +126,11 @@ describe("Given I ask for an adjustment on a recipe I already tuned", () => {
       usage: {},
     });
 
-    await expect(adjustRecipe(recipe, "dobla las porciones")).rejects.toThrow(/api_error.ai_invalid_format/);
+    await expect(adjustRecipe("u_test", recipe, "dobla las porciones")).rejects.toThrow(/api_error.ai_invalid_format/);
   });
 
   it("when the adjustment works, then what it cost is recorded", async () => {
-    await adjustRecipe(recipe, "dobla las porciones");
+    await adjustRecipe("u_test", recipe, "dobla las porciones");
 
     expect(mockLog).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { extractEventPayloads, trackEvents } from "@/lib/insights/track";
 
 export async function DELETE(
@@ -8,14 +9,22 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const draft = await prisma.generationDraft.findUnique({ where: { id } });
+    // Someone else's draft is not theirs to delete, and not theirs to learn
+    // from either: answering the same way whether it is missing or not mine
+    // keeps the id from telling them it exists.
+    if (!draft || draft.userId !== user.id) {
+      return NextResponse.json({ error: "api_error.draft_not_found" }, { status: 404 });
+    }
 
     await prisma.generationDraft.delete({
       where: { id },
     });
 
-    if (draft) {
+    {
       const recipe = draft.recipeJson as Record<string, unknown>;
       const tags = (recipe.tags as string[]) ?? [];
       const nutriBadges = (recipe.nutriBadges as string[]) ?? [];
@@ -27,7 +36,7 @@ export async function DELETE(
         { ingredients, tags, badges: nutriBadges },
         -1,
       );
-      trackEvents(discardEvents).catch((err) => console.error("trackEvents error:", err));
+      trackEvents(user.id, discardEvents).catch((err) => console.error("trackEvents error:", err));
     }
 
     return NextResponse.json({ ok: true });

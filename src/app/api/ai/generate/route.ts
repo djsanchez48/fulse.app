@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateRecipe } from "@/lib/ai/recipe-generator";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const { messages } = await req.json();
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -12,7 +15,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const recipe = await generateRecipe(messages);
+    const recipe = await generateRecipe(user.id, messages);
     return NextResponse.json(recipe);
   } catch (error) {
     console.error("AI generation error:", error);

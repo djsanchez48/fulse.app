@@ -125,10 +125,11 @@ export interface AdjustResult {
 }
 
 export async function adjustRecipe(
+  userId: string,
   recipe: AdjustableRecipe,
   instruction: string,
 ): Promise<AdjustResult> {
-  const profile = await prisma.userProfile.findUnique({ where: { id: "main" } });
+  const profile = await prisma.userProfile.findUnique({ where: { userId } });
 
   const rawProfile = profile ?? {
     allergies: [], restrictions: [], dislikedIngredients: [],
@@ -164,6 +165,7 @@ export async function adjustRecipe(
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
       promptTokens: response.usage?.prompt_tokens,
       completionTokens: response.usage?.completion_tokens,
+      userId,
     },
   });
 

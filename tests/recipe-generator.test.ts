@@ -80,7 +80,7 @@ describe("recipe-generator", () => {
 
   it("generates a recipe from a user message", async () => {
     mockSuccess();
-    const result = await generateRecipe([{ role: "user", content: "Una pasta rápida" }]);
+    const result = await generateRecipe("u_test", [{ role: "user", content: "Una pasta rápida" }]);
     expect(result.title).toBe("Test");
     expect(result.draftId).toBeDefined();
 
@@ -93,7 +93,7 @@ describe("recipe-generator", () => {
     mockPrismaFindUnique.mockResolvedValue(null);
     mockSuccess();
 
-    const result = await generateRecipe([{ role: "user", content: "test" }]);
+    const result = await generateRecipe("u_test", [{ role: "user", content: "test" }]);
     expect(result.title).toBe("Test");
 
     const systemCall = mockDeepseekCreate.mock.calls[0][0];
@@ -103,7 +103,7 @@ describe("recipe-generator", () => {
   it("sends conversation history to DeepSeek", async () => {
     mockSuccess();
 
-    await generateRecipe([
+    await generateRecipe("u_test", [
       { role: "user", content: "Pasta" },
       { role: "assistant", content: "¿Qué tipo?" },
       { role: "user", content: "Con pesto" },
@@ -126,7 +126,7 @@ describe("recipe-generator", () => {
       });
     mockPrismaCreate.mockImplementation((args: { data: unknown }) => args.data);
 
-    const result = await generateRecipe([{ role: "user", content: "test" }]);
+    const result = await generateRecipe("u_test", [{ role: "user", content: "test" }]);
     expect(result.title).toBe("Test");
     expect(mockDeepseekCreate).toHaveBeenCalledTimes(2);
   });
@@ -138,7 +138,7 @@ describe("recipe-generator", () => {
     );
     mockSuccess();
 
-    await generateRecipe([{ role: "user", content: "test" }]);
+    await generateRecipe("u_test", [{ role: "user", content: "test" }]);
     const deleteCalled = mockPrismaDeleteMany.mock.calls.some(
       (call) => call[0]?.where?.id?.in,
     );
@@ -149,7 +149,7 @@ describe("recipe-generator", () => {
     mockPrismaCount.mockResolvedValue(3);
     mockSuccess();
 
-    await generateRecipe([{ role: "user", content: "test" }]);
+    await generateRecipe("u_test", [{ role: "user", content: "test" }]);
     const deleteCalled = mockPrismaDeleteMany.mock.calls.some(
       (call) => call[0]?.where?.id?.in,
     );
@@ -160,7 +160,7 @@ describe("recipe-generator", () => {
     mockPrismaCount.mockResolvedValue(3);
     mockSuccess();
 
-    await generateRecipe([{ role: "user", content: "test" }]);
+    await generateRecipe("u_test", [{ role: "user", content: "test" }]);
     const dateDelete = mockPrismaDeleteMany.mock.calls.some(
       (call) => call[0]?.where?.createdAt?.lt !== undefined,
     );

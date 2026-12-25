@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 const deepseek = new OpenAI({
   apiKey: process.env.DEEPSEEK_API_KEY,
@@ -13,6 +14,8 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const body = await req.json().catch(() => ({}));
     const force = body?.force === true;
 
@@ -21,7 +24,9 @@ export async function POST(
       include: { ingredients: { include: { ingredient: true } } },
     });
 
-    if (!recipe) {
+    // Not mine answers exactly like not there, so the id cannot be used to
+    // confirm that someone else's recipe exists.
+    if (!recipe || recipe.userId !== user.id) {
       return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 

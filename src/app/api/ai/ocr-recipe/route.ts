@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { parseRecipe } from "@/lib/ai/recipe-parser";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -8,6 +9,8 @@ const anthropic = new Anthropic({
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const { image } = await req.json();
 
     if (!image) {
@@ -56,7 +59,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const result = await parseRecipe(extractedText);
+    const result = await parseRecipe(user.id, extractedText);
     return NextResponse.json(result);
   } catch (error) {
     console.error("OCR recipe error:", error);

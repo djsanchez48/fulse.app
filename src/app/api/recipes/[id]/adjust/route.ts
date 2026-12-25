@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { adjustRecipe } from "@/lib/ai/recipe-adjuster";
 import { diffRecipes, type RecipeComparable } from "@/lib/recipes/diff";
 
@@ -13,6 +14,8 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const { instruction } = await req.json();
 
     if (typeof instruction !== "string" || !instruction.trim()) {
@@ -26,7 +29,9 @@ export async function POST(
       where: { id },
       include: { ingredients: { include: { ingredient: true } } },
     });
-    if (!current) {
+    // Not mine answers exactly like not there, so the id cannot be used to
+    // confirm that someone else's recipe exists.
+    if (!current || current.userId !== user.id) {
       return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
@@ -47,7 +52,7 @@ export async function POST(
       })),
     };
 
-    const { recipe: proposed } = await adjustRecipe(adjustable, instruction);
+    const { recipe: proposed } = await adjustRecipe(user.id, adjustable, instruction);
 
     const comparableCurrent: RecipeComparable = {
       ...adjustable,

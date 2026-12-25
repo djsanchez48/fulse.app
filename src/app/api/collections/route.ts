@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function GET() {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
+
     const collections = await prisma.collection.findMany({
+      where: { userId: user.id },
       orderBy: { createdAt: "asc" },
       include: {
         _count: { select: { recipes: true } },
@@ -22,6 +27,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
+
     const { name, emoji } = await req.json();
 
     if (!name) {
@@ -31,8 +39,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Unique per person, not globally: two people may each have a "Pollo"
+    // list without one of them hitting an error about a list they cannot see.
     const existing = await prisma.collection.findUnique({
-      where: { name },
+      where: { userId_name: { userId: user.id, name } },
     });
 
     if (existing) {
@@ -43,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
 
     const collection = await prisma.collection.create({
-      data: { name, emoji: emoji ?? null },
+      data: { name, emoji: emoji ?? null, userId: user.id },
       include: { _count: { select: { recipes: true } } },
     });
 

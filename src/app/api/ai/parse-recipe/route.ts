@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseRecipe } from "@/lib/ai/recipe-parser";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const { text } = await req.json();
 
     if (!text || typeof text !== "string") {
@@ -19,7 +22,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await parseRecipe(text);
+    const result = await parseRecipe(user.id, text);
     return NextResponse.json(result);
   } catch (error) {
     console.error("Parse recipe error:", error);

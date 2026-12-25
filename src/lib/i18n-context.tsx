@@ -354,6 +354,8 @@ const translations = {
     "api_error.ingredient_must_be_object": "Cada ingrediente debe ser un objeto",
     "api_error.ingredient_needs_name": "Cada ingrediente necesita un nombre",
     "api_error.ocr_no_text": "No se pudo extraer texto de la imagen",
+    "api_error.health_data_delete_failed": "No pudimos borrar tus datos de salud.",
+    "api_error.draft_not_found": "Ese borrador ya no está.",
   },
 
   en: {
@@ -739,6 +741,8 @@ Don't repeat the same mold in every recipe. If everything you propose ends up be
     "api_error.ingredient_must_be_object": "Each ingredient must be an object",
     "api_error.ingredient_needs_name": "Each ingredient needs a name",
     "api_error.ocr_no_text": "Could not extract text from the image",
+    "api_error.health_data_delete_failed": "We could not delete your health data.",
+    "api_error.draft_not_found": "That draft is gone.",
   },
 };
 

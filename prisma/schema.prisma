@@ -7,6 +7,25 @@ datasource db {
   provider = "postgresql"
 }
 
+/**
+ * One row per person allowed in. Created on their first request, keyed by the
+ * normalised email so "d.j@gmail.com" and "dj@gmail.com" are the same person —
+ * the same normalisation the allowlist uses.
+ */
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+
+  recipes          Recipe[]
+  collections      Collection[]
+  drafts           GenerationDraft[]
+  profile          UserProfile?
+  aiGenerations    AiGeneration[]
+  preferenceEvents PreferenceEvent[]
+}
+
 model Recipe {
   id              String             @id @default(cuid())
   title           String
@@ -32,6 +51,10 @@ model Recipe {
   // Link publico: null = no compartida. Rotar el token invalida el link anterior.
   shareToken      String?            @unique
   sharedAt        DateTime?
+  userId          String
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Ingredient {
@@ -56,10 +79,18 @@ model RecipeIngredient {
 
 model Collection {
   id        String             @id @default(cuid())
-  name      String             @unique
+  // Unico POR PERSONA, no global: si fuera global, la segunda persona en
+  // crear su lista "Pollo" recibiria un error sobre una lista ajena que ni
+  // siquiera puede ver.
+  name      String
   emoji     String?
   createdAt DateTime           @default(now())
   recipes   RecipeCollection[]
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
 }
 
 model RecipeCollection {
@@ -74,7 +105,10 @@ model RecipeCollection {
 }
 
 model UserProfile {
-  id                  String   @id @default("main")
+  // El id ya no es la constante "main". Ese default era la trampa que hacia
+  // que una persona nueva heredara el perfil de salud de otra, onboarding
+  // incluido.
+  id                  String   @id @default(cuid())
   allergies           String[] @default([])
   restrictions        String[] @default([])
   dislikedIngredients String[] @default([])
@@ -96,6 +130,8 @@ model UserProfile {
   memoryProfile         Json      @default("{}")
   memoryEnabled         Boolean   @default(true)
   knowledgeProfile      String?
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model GenerationDraft {
@@ -103,6 +139,10 @@ model GenerationDraft {
   prompt     String
   recipeJson Json
   createdAt  DateTime @default(now())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model AiGeneration {
@@ -112,6 +152,12 @@ model AiGeneration {
   promptTokens     Int?
   completionTokens Int?
   createdAt        DateTime @default(now())
+  // Sin esto no hay forma de saber quien gasto que, y con una sola llave de
+  // DeepSeek compartida eso es lo que permite un tope por persona.
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model PreferenceEvent {
@@ -123,6 +169,10 @@ model PreferenceEvent {
   recipeId  String?
   createdAt DateTime @default(now())
 
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([entity, value])
   @@index([createdAt])
+  @@index([userId])
 }

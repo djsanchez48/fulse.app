@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { extractEventPayloads, trackEvents } from "@/lib/insights/track";
 import { invalidatesNutrition, normalizeIngredientName, validateIngredients } from "@/lib/recipes/edit";
 
@@ -9,6 +10,8 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const recipe = await prisma.recipe.findUnique({
       where: { id },
@@ -18,7 +21,9 @@ export async function GET(
       },
     });
 
-    if (!recipe) {
+    // Not mine answers exactly like not there: the id must not confirm that
+    // somebody else's recipe exists.
+    if (!recipe || recipe.userId !== user.id) {
       return NextResponse.json(
         { error: "api_error.recipe_not_found" },
         { status: 404 },
@@ -41,6 +46,8 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const body = await req.json();
     const { title, description, steps, prepTimeMinutes, cookTimeMinutes, servings, tags, collectionIds, ingredients } = body;
 
@@ -48,7 +55,7 @@ export async function PATCH(
       where: { id },
       include: { ingredients: { include: { ingredient: true } } },
     });
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json(
         { error: "api_error.recipe_not_found" },
         { status: 404 },
@@ -101,10 +108,18 @@ export async function PATCH(
       const existingIds = existingCollections.map((c) => c.collectionId);
       const newIds = (collectionIds as string[]).filter((cid) => !existingIds.includes(cid));
 
+      // The ids arrive in the request body, so they are a claim, not a fact.
+      // Without this, someone could file their recipe into a list of yours.
+      const ownCollections = await prisma.collection.findMany({
+        where: { id: { in: collectionIds as string[] }, userId: user.id },
+        select: { id: true },
+      });
+      const allowedIds = ownCollections.map((c) => c.id);
+
       await prisma.recipeCollection.deleteMany({ where: { recipeId: id } });
-      if (collectionIds.length > 0) {
+      if (allowedIds.length > 0) {
         await prisma.recipeCollection.createMany({
-          data: (collectionIds as string[]).map((collectionId: string) => ({
+          data: allowedIds.map((collectionId: string) => ({
             recipeId: id,
             collectionId,
           })),
@@ -122,7 +137,7 @@ export async function PATCH(
           1,
           id,
         );
-        trackEvents(collectedEvents).catch((err) => console.error("trackEvents error:", err));
+        trackEvents(user.id, collectedEvents).catch((err) => console.error("trackEvents error:", err));
       }
     }
 
@@ -162,12 +177,14 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const existing = await prisma.recipe.findUnique({
       where: { id },
       include: { ingredients: { include: { ingredient: true } } },
     });
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json(
         { error: "api_error.recipe_not_found" },
         { status: 404 },
@@ -186,7 +203,7 @@ export async function DELETE(
       -2,
       id,
     );
-    trackEvents(deleteEvents).catch((err) => console.error("trackEvents error:", err));
+    trackEvents(user.id, deleteEvents).catch((err) => console.error("trackEvents error:", err));
 
     return NextResponse.json({ ok: true });
   } catch (error) {

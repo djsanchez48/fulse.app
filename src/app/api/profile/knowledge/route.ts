@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function GET() {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const profile = await prisma.userProfile.findUnique({
-      where: { id: "main" },
+      where: { userId: user.id },
       select: { knowledgeProfile: true },
     });
 
@@ -17,6 +20,8 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const { knowledgeProfile } = await req.json();
 
     if (typeof knowledgeProfile !== "string") {
@@ -24,9 +29,9 @@ export async function PUT(req: NextRequest) {
     }
 
     await prisma.userProfile.upsert({
-      where: { id: "main" },
+      where: { userId: user.id },
       update: { knowledgeProfile },
-      create: { id: "main", knowledgeProfile },
+      create: { userId: user.id, knowledgeProfile },
     });
 
     return NextResponse.json({ ok: true });

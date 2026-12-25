@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { extractEventPayloads, trackEvents } from "@/lib/insights/track";
 
 export async function POST(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
+
     const body = await req.json();
     const {
       title,
@@ -58,6 +62,7 @@ export async function POST(req: NextRequest) {
         servings: servings ?? null,
         tags: tags ?? [],
         source: source ?? "ai",
+        userId: user.id,
         caloriesPerServing: nutrition?.caloriesPerServing ?? null,
         proteinG: nutrition?.proteinG ?? null,
         carbsG: nutrition?.carbsG ?? null,
@@ -82,7 +87,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (draftId) {
-      await prisma.generationDraft.delete({ where: { id: draftId } }).catch(() => {});
+      // deleteMany and not delete: it takes a non-unique filter, so the draft
+      // only goes if it is this person's. delete would need the id alone.
+      await prisma.generationDraft
+        .deleteMany({ where: { id: draftId, userId: user.id } })
+        .catch(() => {});
     }
 
     const savedEvents = extractEventPayloads(
@@ -110,7 +119,7 @@ export async function POST(req: NextRequest) {
       savedEvents.push(...collectedEvents);
     }
 
-    trackEvents(savedEvents).catch((err) => console.error("trackEvents error:", err));
+    trackEvents(user.id, savedEvents).catch((err) => console.error("trackEvents error:", err));
 
     return NextResponse.json(recipe, { status: 201 });
   } catch (error) {
@@ -124,6 +133,9 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
+
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search");
     const ingredientsFilter = searchParams.get("ingredients");
@@ -131,7 +143,9 @@ export async function GET(req: NextRequest) {
     const collection = searchParams.get("collection");
     const tag = searchParams.get("tag");
 
-    const where: Record<string, unknown> = {};
+    // Seeded with the owner, not filtered afterwards: every branch below adds
+    // to this object, so starting from it means no branch can forget.
+    const where: Record<string, unknown> = { userId: user.id };
 
     if (search) {
       where.title = { contains: search, mode: "insensitive" };
@@ -165,9 +179,12 @@ export async function GET(req: NextRequest) {
     let recipeIds: string[] | undefined;
     if (ingredientsFilter) {
       const names = ingredientsFilter.split(",").map((n) => n.trim().toLowerCase());
+      // RecipeIngredient carries no owner of its own; it inherits one through
+      // the recipe, which is why the filter goes through the relation.
       const matchingRecipes = await prisma.recipeIngredient.findMany({
         where: {
           ingredient: { name: { in: names } },
+          recipe: { userId: user.id },
         },
         select: { recipeId: true },
         distinct: ["recipeId"],
@@ -182,6 +199,7 @@ export async function GET(req: NextRequest) {
             where: {
               recipeId: { in: recipeIds },
               ingredient: { name: { in: names } },
+              recipe: { userId: user.id },
             },
             _count: { ingredientId: true },
             having: { ingredientId: { _count: { gte: names.length } } },
@@ -195,7 +213,9 @@ export async function GET(req: NextRequest) {
     }
 
     const recipes = await prisma.recipe.findMany({
-      where,
+      // Repeated here on purpose, though `where` already carries it: the
+      // guarantee should be readable at the query, not sixty lines above it.
+      where: { ...where, userId: user.id },
       orderBy: { createdAt: "desc" },
       include: {
         ingredients: { include: { ingredient: true } },

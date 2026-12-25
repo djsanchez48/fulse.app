@@ -10,10 +10,10 @@ export interface TrackEvent {
 
 const DECAY_DAYS = 180;
 
-export async function trackEvents(events: TrackEvent[]) {
+export async function trackEvents(userId: string, events: TrackEvent[]) {
   if (events.length === 0) return;
 
-  const profile = await prisma.userProfile.findUnique({ where: { id: "main" } });
+  const profile = await prisma.userProfile.findUnique({ where: { userId } });
   if (!profile?.memoryEnabled) return;
 
   await prisma.$transaction(async (tx) => {
@@ -25,6 +25,7 @@ export async function trackEvents(events: TrackEvent[]) {
           value: event.value,
           weight: event.weight,
           recipeId: event.recipeId ?? null,
+          userId,
         },
       });
     }
@@ -33,7 +34,9 @@ export async function trackEvents(events: TrackEvent[]) {
     cutoff.setDate(cutoff.getDate() - DECAY_DAYS);
 
     const allEvents = await tx.preferenceEvent.findMany({
-      where: { createdAt: { gte: cutoff } },
+      // Scoped like the rest: unscoped, saving one recipe rebuilt this
+      // person's taste profile out of everybody else's events.
+      where: { userId, createdAt: { gte: cutoff } },
       select: { entity: true, value: true, weight: true },
     });
 
@@ -61,7 +64,7 @@ export async function trackEvents(events: TrackEvent[]) {
     }
 
     await tx.userProfile.update({
-      where: { id: "main" },
+      where: { userId },
       data: {
         memoryProfile: {
           ingredients,
@@ -74,12 +77,12 @@ export async function trackEvents(events: TrackEvent[]) {
   });
 }
 
-export async function rebuildMemoryProfile() {
+export async function rebuildMemoryProfile(userId: string) {
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - DECAY_DAYS);
 
   const allEvents = await prisma.preferenceEvent.findMany({
-    where: { createdAt: { gte: cutoff } },
+    where: { userId, createdAt: { gte: cutoff } },
     select: { entity: true, value: true, weight: true },
   });
 
@@ -107,7 +110,7 @@ export async function rebuildMemoryProfile() {
   }
 
   await prisma.userProfile.update({
-    where: { id: "main" },
+    where: { userId },
     data: {
       memoryProfile: {
         ingredients,

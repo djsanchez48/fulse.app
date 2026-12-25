@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 
 export async function GET() {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     let profile = await prisma.userProfile.findUnique({
-      where: { id: "main" },
+      where: { userId: user.id },
     });
 
     if (!profile) {
       profile = await prisma.userProfile.create({
         data: {
-          id: "main",
+          userId: user.id,
           allergies: [],
           restrictions: [],
           dislikedIngredients: [],
@@ -33,6 +36,8 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    const user = await currentUser();
+    if (!user) return unauthorized();
     const body = await req.json();
     const {
       allergies, restrictions, dislikedIngredients, lovedIngredients,
@@ -41,7 +46,7 @@ export async function PUT(req: NextRequest) {
       onboardingCompletedAt, rejectedHints, memoryEnabled,
     } = body;
 
-    const existing = await prisma.userProfile.findUnique({ where: { id: "main" } });
+    const existing = await prisma.userProfile.findUnique({ where: { userId: user.id } });
     const hasBodyData = age != null || weightKg != null || heightCm != null ||
       activityLevel != null || biologicalSex != null;
 
@@ -53,7 +58,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const profile = await prisma.userProfile.upsert({
-      where: { id: "main" },
+      where: { userId: user.id },
       update: {
         ...(allergies !== undefined && { allergies }),
         ...(restrictions !== undefined && { restrictions }),
@@ -75,7 +80,7 @@ export async function PUT(req: NextRequest) {
         ...(memoryEnabled !== undefined && { memoryEnabled }),
       },
       create: {
-        id: "main",
+        userId: user.id,
         allergies: allergies ?? [],
         restrictions: restrictions ?? [],
         dislikedIngredients: dislikedIngredients ?? [],

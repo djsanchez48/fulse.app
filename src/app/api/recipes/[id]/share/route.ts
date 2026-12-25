@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { generateShareToken, shareUrl } from "@/lib/recipes/public-link";
 
 function origen(req: NextRequest): string {
@@ -14,12 +15,16 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const existing = await prisma.recipe.findUnique({
       where: { id },
-      select: { id: true, shareToken: true },
+      select: { id: true, shareToken: true, userId: true },
     });
-    if (!existing) {
+    // Not mine answers exactly like not there, so the id cannot be used to
+    // confirm that someone else's recipe exists.
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 
@@ -54,12 +59,14 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const user = await currentUser();
+    if (!user) return unauthorized();
 
     const existing = await prisma.recipe.findUnique({
       where: { id },
-      select: { shareToken: true },
+      select: { shareToken: true, userId: true },
     });
-    if (!existing) {
+    if (!existing || existing.userId !== user.id) {
       return NextResponse.json({ error: "api_error.recipe_not_found" }, { status: 404 });
     }
 

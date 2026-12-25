@@ -12,6 +12,7 @@ const db = vi.hoisted(() => {
   const model = () => ({
     findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(),
     update: vi.fn(), upsert: vi.fn(), delete: vi.fn(), deleteMany: vi.fn(), count: vi.fn(),
+    createMany: vi.fn(), groupBy: vi.fn(),
   });
   return {
     recipe: model(), collection: model(), generationDraft: model(), userProfile: model(),
@@ -24,6 +25,23 @@ const db = vi.hoisted(() => {
 const ai = vi.hoisted(() => ({
   generateRecipe: vi.fn(), parseRecipe: vi.fn(),
   detectIngredientsFromImage: vi.fn(), adjustRecipe: vi.fn(),
+}));
+
+// Who is asking. Mocked rather than faked through NextAuth so the routes can
+// be driven as two different people — which is the whole point now that the
+// data is split by owner.
+const ME = "u_david";
+const SOMEONE_ELSE = "u_otra_persona";
+
+const auth = vi.hoisted(() => ({ currentUser: vi.fn() }));
+
+vi.mock("@/lib/auth/current-user", () => ({
+  currentUser: auth.currentUser,
+  unauthorized: () =>
+    new Response(JSON.stringify({ error: "api_error.unauthorized" }), {
+      status: 401,
+      headers: { "content-type": "application/json" },
+    }),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
@@ -56,6 +74,7 @@ async function errorKeyOf(res: Response): Promise<string> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.currentUser.mockResolvedValue({ id: ME, email: "david@example.com" });
   db.$transaction.mockImplementation(async (arg: unknown) =>
     typeof arg === "function" ? (arg as (c: unknown) => unknown)(db) : arg,
   );
@@ -243,5 +262,179 @@ describe("Given anything at all goes wrong", () => {
     await expect(
       errorKeyOf(new Response(JSON.stringify({ error: "No autorizado" })) as Response),
     ).rejects.toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The data is split by owner now. These are the cases that matter: the ones
+// where somebody holds an id that is not theirs.
+// See docs/HU-separar-datos-por-usuario.md.
+// ---------------------------------------------------------------------------
+
+/** A record that exists, and belongs to somebody who is not me. */
+const theirs = (extra: Record<string, unknown> = {}) => ({
+  id: "r1", title: "Su receta", userId: SOMEONE_ELSE, ...extra,
+});
+/** The same record, mine. */
+const mine = (extra: Record<string, unknown> = {}) => ({
+  id: "r1", title: "Mi receta", userId: ME, ingredients: [], collections: [], ...extra,
+});
+
+describe("Given a recipe that belongs to somebody else", () => {
+  it("when I open it by id, then it answers as if it did not exist", async () => {
+    const { GET } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(theirs());
+    const res = await GET(get(), ctx("r1"));
+    expect(res.status).toBe(404);
+    expect(await errorKeyOf(res)).toBe("api_error.recipe_not_found");
+  });
+
+  it("when I edit it, then nothing is written", async () => {
+    const { PATCH } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(theirs());
+    const res = await PATCH(patch({ title: "Secuestrada" }), ctx("r1"));
+    expect(res.status).toBe(404);
+    expect(db.recipe.update).not.toHaveBeenCalled();
+  });
+
+  it("when I delete it, then nothing is deleted", async () => {
+    const { DELETE } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(theirs());
+    const res = await DELETE(get(), ctx("r1"));
+    expect(res.status).toBe(404);
+    expect(db.recipe.delete).not.toHaveBeenCalled();
+  });
+
+  it("when I mark it as cooked, then the count is not touched", async () => {
+    const { POST } = await import("@/app/api/recipes/[id]/cook/route");
+    db.recipe.findUnique.mockResolvedValue(theirs({ cookedCount: 3 }));
+    const res = await POST(post({}), ctx("r1"));
+    expect(res.status).toBe(404);
+    expect(db.recipe.update).not.toHaveBeenCalled();
+  });
+
+  it("when I create a public link for it, then no token is minted", async () => {
+    const { POST } = await import("@/app/api/recipes/[id]/share/route");
+    db.recipe.findUnique.mockResolvedValue(theirs({ shareToken: null }));
+    const res = await POST(post({}), ctx("r1"));
+    expect(res.status).toBe(404);
+    expect(db.recipe.update).not.toHaveBeenCalled();
+  });
+
+  it("when I ask the AI to adjust it, then the model is never called", async () => {
+    const { POST } = await import("@/app/api/recipes/[id]/adjust/route");
+    db.recipe.findUnique.mockResolvedValue(theirs({ ingredients: [] }));
+    const res = await POST(post({ instruction: "dobla las porciones" }), ctx("r1"));
+    expect(res.status).toBe(404);
+    expect(ai.adjustRecipe).not.toHaveBeenCalled();
+  });
+});
+
+describe("Given a list or a draft that belongs to somebody else", () => {
+  it("when I rename their list, then nothing is written", async () => {
+    const { PATCH } = await import("@/app/api/collections/[id]/route");
+    db.collection.findUnique.mockResolvedValue({ id: "c1", name: "Suya", userId: SOMEONE_ELSE });
+    const res = await PATCH(patch({ name: "Mía" }), ctx("c1"));
+    expect(res.status).toBe(404);
+    expect(db.collection.update).not.toHaveBeenCalled();
+  });
+
+  it("when I delete their list, then nothing is deleted", async () => {
+    const { DELETE } = await import("@/app/api/collections/[id]/route");
+    db.collection.findUnique.mockResolvedValue({ id: "c1", name: "Suya", userId: SOMEONE_ELSE });
+    const res = await DELETE(get(), ctx("c1"));
+    expect(res.status).toBe(404);
+    expect(db.collection.delete).not.toHaveBeenCalled();
+  });
+
+  it("when I discard their draft, then nothing is deleted", async () => {
+    const { DELETE } = await import("@/app/api/drafts/[id]/route");
+    db.generationDraft.findUnique.mockResolvedValue({ id: "d1", userId: SOMEONE_ELSE, recipeJson: {} });
+    const res = await DELETE(get(), ctx("d1"));
+    expect(res.status).toBe(404);
+    expect(db.generationDraft.delete).not.toHaveBeenCalled();
+  });
+
+  it("when I file MY recipe into THEIR list, then the list is not used", async () => {
+    const { PATCH } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(mine());
+    // The id travels in the body, so the route has to check it rather than
+    // trust it. The fake answers according to what is actually asked: filtered
+    // by me it finds nothing, unfiltered it hands their list over. A fake that
+    // returned [] either way would pass even with the check deleted.
+    db.collection.findMany.mockImplementation(async (args: { where?: { userId?: string } }) =>
+      args?.where?.userId === ME ? [] : [{ id: "c_de_otra_persona" }],
+    );
+    db.recipeCollection.findMany.mockResolvedValue([]);
+    db.recipe.update.mockResolvedValue(mine());
+    await PATCH(patch({ collectionIds: ["c_de_otra_persona"] }), ctx("r1"));
+    expect(db.recipeCollection.createMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("Given my own screens", () => {
+  it("when I open my own recipe, then I can still read it", async () => {
+    const { GET } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(mine());
+    const res = await GET(get(), ctx("r1"));
+    expect(res.status).toBe(200);
+  });
+
+  it("when I list my recipes, then the query is filtered by me", async () => {
+    const { GET } = await import("@/app/api/recipes/route");
+    db.recipe.findMany.mockResolvedValue([]);
+    await GET(get("http://localhost/api/recipes"));
+    expect(db.recipe.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ userId: ME }) }),
+    );
+  });
+
+  it("when I list my drafts, then the query is filtered by me", async () => {
+    const { GET } = await import("@/app/api/drafts/route");
+    db.generationDraft.findMany.mockResolvedValue([]);
+    await GET();
+    expect(db.generationDraft.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: ME } }),
+    );
+  });
+
+  it("when I list my collections, then the query is filtered by me", async () => {
+    const { GET } = await import("@/app/api/collections/route");
+    db.collection.findMany.mockResolvedValue([]);
+    await GET();
+    expect(db.collection.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: ME } }),
+    );
+  });
+
+  it("when I name a list the same as somebody else's, then it is allowed", async () => {
+    const { POST } = await import("@/app/api/collections/route");
+    // Looked up as (owner, name): their "Pollo" is invisible to this query.
+    db.collection.findUnique.mockResolvedValue(null);
+    db.collection.create.mockResolvedValue({ id: "c2", name: "Pollo", userId: ME });
+    const res = await POST(post({ name: "Pollo" }));
+    expect(res.status).toBe(201);
+    expect(db.collection.findUnique).toHaveBeenCalledWith({
+      where: { userId_name: { userId: ME, name: "Pollo" } },
+    });
+  });
+});
+
+describe("Given nobody is signed in", () => {
+  it("when a request still reaches a route, then it is turned away with a key", async () => {
+    auth.currentUser.mockResolvedValue(null);
+    const { GET } = await import("@/app/api/recipes/route");
+    const res = await GET(get("http://localhost/api/recipes"));
+    expect(res.status).toBe(401);
+    expect(await errorKeyOf(res)).toBe("api_error.unauthorized");
+    expect(db.recipe.findMany).not.toHaveBeenCalled();
+  });
+
+  it("when a request still reaches the generator, then the model is never called", async () => {
+    auth.currentUser.mockResolvedValue(null);
+    const { POST } = await import("@/app/api/ai/generate/route");
+    const res = await POST(post({ messages: [{ role: "user", content: "algo" }] }));
+    expect(res.status).toBe(401);
+    expect(ai.generateRecipe).not.toHaveBeenCalled();
   });
 });

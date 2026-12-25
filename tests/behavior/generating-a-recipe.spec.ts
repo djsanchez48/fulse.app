@@ -65,7 +65,7 @@ const profile = {
 };
 
 async function systemPrompt(): Promise<string> {
-  await generateRecipe([{ role: "user", content: "algo para la cena" }]);
+  await generateRecipe("u_test", [{ role: "user", content: "algo para la cena" }]);
   return mockCreate.mock.calls[0][0].messages[0].content as string;
 }
 
@@ -121,14 +121,14 @@ describe("Given I ask for a new recipe", () => {
   });
 
   it("when the AI generates, then generating stays creative", async () => {
-    await generateRecipe([{ role: "user", content: "algo para la cena" }]);
+    await generateRecipe("u_test", [{ role: "user", content: "algo para la cena" }]);
 
     // Unlike editing (0.2), generating stays high — but declared.
     expect(mockCreate.mock.calls[0][0].temperature).toBe(1.0);
   });
 
   it("when the recipe comes out fine, then a draft is left to recover it", async () => {
-    const result = await generateRecipe([{ role: "user", content: "algo para la cena" }]);
+    const result = await generateRecipe("u_test", [{ role: "user", content: "algo para la cena" }]);
 
     expect(result.draftId).toBe("draft-nuevo");
   });
