@@ -79,7 +79,7 @@ export default async function PublicRecipeView({ params }: { params: Promise<{ t
   const tiempoTotal = (recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0);
 
   return (
-    <div className="min-h-full bg-background">
+    <div className="flex-1 bg-background">
       <header className="border-b border-line">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-center px-4">
           <span className="flex items-center gap-2 text-lg font-bold">
@@ -88,7 +88,7 @@ export default async function PublicRecipeView({ params }: { params: Promise<{ t
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 py-6">
+      <main className="mx-auto w-full max-w-xl px-4 py-6">
         <h1 className="text-title font-bold leading-tight tracking-tight">{recipe.title}</h1>
         {recipe.description && (
           <p className="mt-1 text-zinc-500 dark:text-zinc-400">{recipe.description}</p>

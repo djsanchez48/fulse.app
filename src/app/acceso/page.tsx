@@ -70,7 +70,7 @@ function GoogleMark() {
 
 export default function AccesoPage() {
   return (
-    <div className="flex min-h-full flex-col items-center justify-center px-4">
+    <div className="flex flex-1 flex-col items-center justify-center px-4">
       <Suspense fallback={<div className="text-zinc-400">Cargando...</div>}>
         <AccesoForm />
       </Suspense>

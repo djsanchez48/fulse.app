@@ -77,7 +77,7 @@ export default function BienvenidaPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10 pb-24">
+    <div className="mx-auto w-full max-w-xl px-4 py-10 pb-24">
       <div className="mb-8 text-center">
         <span className="text-5xl">🍳</span>
         <h1 className="mt-4 text-title font-bold tracking-tight">Hagamos recetas para ti</h1>

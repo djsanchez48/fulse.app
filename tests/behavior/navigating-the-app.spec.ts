@@ -3,16 +3,16 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   BOTTOM_BAR_CLASS,
-  SCROLL_AREA_CLASS,
+  CONTENT_CLASS,
   SHELL_CLASS,
   TOP_BAR_CLASS,
   hidesAppChrome,
 } from "../../src/lib/layout/app-shell";
 
 // David saw the bottom bar painted in the middle of a recipe, on the app
-// installed on his iPhone, and it stayed there while he scrolled. The fix was
-// to stop the bar from being a positioned element at all, so these specs guard
-// the shape of the layout, not a function. See docs/HU-barra-navegacion-ios.md.
+// installed on his iPhone, and it stayed there while he scrolled. The fix was to
+// stop the bar from being `fixed`, so these specs guard the shape of the layout,
+// not a function. See docs/HU-barra-navegacion-ios.md.
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -30,15 +30,12 @@ function pageSources(): Array<[string, string]> {
 }
 
 describe("Given the app installed on an iPhone, scrolling a long recipe", () => {
-  it("when the content scrolls, then the bottom bar is not a positioned element", () => {
-    expect(BOTTOM_BAR_CLASS).not.toMatch(/\b(fixed|absolute|sticky)\b/);
+  it("when the content scrolls, then neither bar is anchored to the viewport", () => {
+    for (const bar of [BOTTOM_BAR_CLASS, TOP_BAR_CLASS]) {
+      expect(bar).not.toMatch(/\b(fixed|absolute)\b/);
+      expect(bar).toMatch(/\bsticky\b/);
+    }
     expect(read("src/components/layout/navbar.tsx")).not.toMatch(/\bfixed\b/);
-  });
-
-  it("when the document cannot scroll, then the content area is what scrolls", () => {
-    expect(SHELL_CLASS).toContain("overflow-hidden");
-    expect(SHELL_CLASS).toContain("h-dvh");
-    expect(SCROLL_AREA_CLASS).toContain("overflow-y-auto");
   });
 
   it("when the bar sits at the bottom, then it clears the home indicator", () => {
@@ -46,11 +43,21 @@ describe("Given the app installed on an iPhone, scrolling a long recipe", () => 
   });
 });
 
+describe("Given a screen the user scrolled down before opening a recipe", () => {
+  it("when they go back, then the browser can put them where they were", () => {
+    // Restoring only works while the *document* is what scrolls. An inner
+    // scrolling container measured as landing at 0 instead of where you left.
+    expect(SHELL_CLASS).not.toContain("overflow-hidden");
+    expect(CONTENT_CLASS).not.toContain("overflow-y-auto");
+    // And nothing may reset the scroll by route, or it would defeat the restore.
+    expect(read("src/components/layout/AppShell.tsx")).not.toContain("scrollTo");
+  });
+});
+
 describe("Given the collections dropdown is open over the screen", () => {
   it("when the user taps a tab in the bottom bar, then the tap reaches the bar", () => {
     // The dropdown lays an invisible `fixed inset-0` sheet over everything to
-    // catch the tap that closes it. A positioned element beats a static one
-    // whatever the DOM order, so without an explicit z-index on the bars that
+    // catch the tap that closes it. Without an explicit z-index above it, that
     // sheet swallows the first tap on every tab.
     const backdrop = read("src/components/recipes/CollectionGrid.tsx").match(
       /className="fixed inset-0 z-(\d+)"/
@@ -63,14 +70,17 @@ describe("Given the collections dropdown is open over the screen", () => {
   });
 });
 
-describe("Given a screen the user already scrolled down", () => {
-  it("when they open another screen, then it starts at the top", () => {
-    // The browser restores the *document's* scroll, and the document no longer
-    // scrolls. Without this the new screen inherited the previous offset.
-    const shell = read("src/components/layout/AppShell.tsx");
-    const effect = shell.slice(shell.indexOf("useEffect("));
-    expect(effect).toContain("scrollTo(0, 0)");
-    expect(effect).toMatch(/\}, \[pathname\]\)/);
+describe("Given the content area is a flex column", () => {
+  it("when a page centres itself with mx-auto, then it still fills the width", () => {
+    // Auto margins eat the free space in a flex container, so a page container
+    // written `mx-auto max-w-xl` and nothing else shrinks to the width of its
+    // own text: measured at 172px instead of 375px on a phone.
+    const offenders = pageSources().flatMap(([path, source]) =>
+      [...source.matchAll(/\bmx-auto\s+(?:w-full\s+)?max-w-xl\b/g)]
+        .filter((m) => !m[0].includes("w-full"))
+        .map(() => path)
+    );
+    expect(offenders).toEqual([]);
   });
 });
 
@@ -82,10 +92,10 @@ describe("Given a recipe opened through a share link", () => {
   });
 });
 
-describe("Given every screen lives inside the shell", () => {
+describe("Given every screen lives between the two bars", () => {
   it("when a page sets its own height, then it never asks for the whole viewport", () => {
-    // Inside the shell, 100vh is taller than the space left by the two bars, so
-    // a page asking for it overflows and pushes its own content out of view.
+    // The bars take their own space in the flow, so a page asking for 100vh
+    // makes the screen taller than it needs to be and scrolls for nothing.
     const offenders = pageSources()
       .filter(([, source]) => /\bmin-h-screen\b|\bh-screen\b|100vh/.test(source))
       .map(([path]) => path);

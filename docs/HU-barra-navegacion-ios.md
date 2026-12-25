@@ -24,7 +24,7 @@ rect.top 747 · rect.bottom 812 · innerHeight 812 · position fixed · bottom 0
 
 Clavada abajo, perfecto. El navegador que tengo es Chromium, y esto es un bug de
 **WebKit en modo standalone**. No hay forma de reproducirlo desde acá, así que
-cualquier arreglo se verifica en el teléfono de David, no en mi pantalla.
+el arreglo se verifica en el teléfono de David, no en mi pantalla.
 
 ## La causa probable
 
@@ -34,129 +34,117 @@ La barra estaba declarada así:
 <nav className="fixed bottom-0 z-50 w-full border-t border-line bg-background/95 backdrop-blur">
 ```
 
-Dos cosas la señalan:
+Tres cosas la señalan:
 
 1. **No declaraba `left-0` ni `right-0`.** Con los insets horizontales en `auto`,
    el navegador resuelve la posición a partir de la *posición estática* del
-   elemento — dónde estaría si no fuera `fixed`, que es justo después del header,
-   arriba del documento. En Chromium eso no afecta la vertical; WebKit en
-   standalone es donde históricamente se le va la mano.
-
+   elemento — dónde estaría si no fuera `fixed`, que es justo después del header.
 2. **Los otros dos elementos `fixed` de la app no fallan**, y los dos declaran
-   `inset-0` (los cuatro lados): el fondo que cierra el dropdown de colecciones
-   (`CollectionGrid`) y el sheet de colecciones (`CollectionSheet`). El único que
-   falla es el único sin insets explícitos.
+   `inset-0`: el fondo que cierra el dropdown de colecciones (`CollectionGrid`)
+   y el sheet (`CollectionSheet`).
+3. **El header, que es `sticky`, nunca falló.** Misma app, mismo blur, mismo
+   teléfono. La diferencia es `fixed` contra `sticky`.
 
-Descartado, con evidencia: no es el `backdrop-blur` (el header también lo tiene y
-se porta bien), no es el service worker (es network-first para documentos y no
+Descartado, con evidencia: no es el `backdrop-blur` (el header lo tiene y se
+porta bien), no es el service worker (network-first para documentos, no
 intercepta scripts), y no hay ningún ancestro con `transform`, `filter`,
 `will-change` ni `contain`.
 
-Contribuía además que `<html>` tenía `h-full` y `<body>` `min-h-full`: una
-restricción de altura en el ancestro es el otro clásico que hace que iOS ancle un
-`bottom: 0` al box del html en vez de a la pantalla.
-
 ## La decisión
 
-David eligió el arreglo grande sabiendo que el chico (agregar `left-0 right-0`)
-probablemente alcanzaba: **sacar `position: fixed` de la barra por completo.**
-Contiene al chico — si la teoría de la posición estática era correcta, también
-queda arreglada — y deja la app inmune a esta clase de bug.
+**Las dos barras pasan a `sticky`. No queda un solo `fixed` en el layout.**
+
+`sticky` se maquetea en el flujo y lo ancla el contenedor de scroll, así que no
+hay anclaje al viewport que iOS pueda resolver mal — y es, justamente, el
+mecanismo que en el teléfono de David **sí** funciona.
+
+Se evaluó y se descartó un app shell con scroll en un contenedor interno
+(`body h-dvh overflow-hidden` + `main overflow-y-auto`). Funcionaba, pero tenía
+un costo medido: el navegador restaura el scroll **del documento**, y ahí el
+documento ya no scrolleaba.
+
+| | ir a otra pantalla | volver atrás |
+|---|---|---|
+| Documento scrollea (lo que se eligió) | 1500 → 0 | 0 → **1500** ✅ |
+| Contenedor interno | 2000 → 0 | 0 → **0** ❌ |
+
+Traducido: scrolleás "Mis recetas", abrís una receta, volvés, y arrancabas
+arriba de todo.
 
 ## Cómo queda
 
-Layout de app shell: una columna de exactamente el alto del viewport que **no
-scrollea**, con el contenido scrolleando adentro.
-
 ```
-body  h-dvh overflow-hidden flex flex-col   ← no scrollea nunca
- ├ header  shrink-0                          ← ya no necesita sticky
- ├ main    flex-1 overflow-y-auto            ← lo único que scrollea
- └ nav     shrink-0 + pb-[env(safe-area-inset-bottom)]
+body   min-h-dvh flex flex-col                  ← el documento scrollea
+ ├ header  sticky top-0 z-50                    ← ya era así, no se tocó
+ ├ main    flex flex-1 flex-col                 ← el contenido
+ └ nav     sticky bottom-0 z-50
+           + pb-[env(safe-area-inset-bottom)]
 ```
-
-La barra deja de ser un elemento posicionado y pasa a ser un hermano del área
-que scrollea. No hay nada que iOS pueda colocar mal: la barra está donde la pone
-el flex, y el contenido se mueve adentro del `main`.
 
 De paso, `pb-[env(safe-area-inset-bottom)]` despeja los íconos del indicador de
 inicio. Antes, con `viewportFit: "cover"` y `bottom: 0`, quedaban parcialmente
 debajo.
 
-## Lo que había que cuidar
-
-- **Restauración de scroll.** El navegador restaura el scroll del *documento*, y
-  ahora el documento no scrollea. Sin hacer nada, al cambiar de ruta la pantalla
-  nueva heredaba el offset de la anterior. `AppShell` lleva el contenedor al tope
-  cuando cambia el `pathname`.
-- **`min-h-screen`.** `/acceso` y `/r/[token]` lo usaban. Adentro del shell,
-  `100vh` es más alto que el espacio disponible (header + barra + safe area), así
-  que desbordaba. Pasaron a `min-h-full`, que resuelve contra el `main`.
-- **El header deja de ser `sticky`.** Siendo hermano del área que scrollea, ya
-  está siempre arriba. Se le saca también el `backdrop-blur`: nada scrollea por
-  debajo, así que la capa de composición no compraba nada.
-
-## Archivos
-
-- `src/lib/layout/app-shell.ts` — **nuevo.** Las clases del shell y
-  `hidesAppChrome()`, en un solo lugar para que los tests las lean.
-- `src/components/layout/AppShell.tsx` — **nuevo.** El contenedor que scrollea y
-  el reset de scroll por ruta.
-- `src/components/layout/navbar.tsx` — partido en `AppHeader` y `BottomNav`,
-  porque el `main` va entre los dos.
-- `src/components/layout/Providers.tsx` — usa `AppShell`.
-- `src/app/layout.tsx` — `<body>` pasa a ser el shell.
-- `src/app/acceso/page.tsx`, `src/app/r/[token]/page.tsx` — `min-h-full`.
-
-## Tests
-
-`tests/behavior/navigating-the-app.spec.ts`:
-
-- Given la app instalada en el iPhone, when el contenido scrollea, then la barra
-  de abajo no es un elemento posicionado.
-- Given el viewport llega hasta el borde, then la barra reserva el área segura.
-- Given el documento no scrollea, then lo que scrollea es el área de contenido.
-- Given venía scrolleado, when cambio de pantalla, then arranca arriba.
-- Given abro una receta compartida, then no se dibuja nada de la app.
-- Given cualquier página, then ninguna usa `min-h-screen` adentro del shell.
+Medido en el estado final, a 375×812: barra pegada abajo (`bottom 812` =
+`innerHeight`) en y=0, 825, 1925 y al final del documento; header en `top 0` en
+todas; ambas en `position: sticky`; y el atrás restaurando 1500 → 1500.
 
 ## Lo que encontró el full-test
 
-**Regresión introducida y arreglada: la barra perdía los toques.** Al dejar de
-ser `fixed`, la barra perdió su `z-50`. El dropdown de colecciones tiende un
-`fixed inset-0 z-10` invisible por encima de todo para capturar el toque que lo
-cierra, y un elemento posicionado le gana a uno estático sin importar el orden
-del DOM. Medido con `elementFromPoint` sobre las cuatro pestañas: las cuatro
-devolvían el fondo en vez de la barra. Con el dropdown abierto, el primer toque
-en cualquier pestaña sólo cerraba el dropdown. Arreglado devolviéndole `z-50` a
-las dos barras — `z-index` aplica a un flex item aunque no esté posicionado, así
-que la barra sigue en `position: static` y el arreglo de iOS se mantiene.
+**1. La barra perdía los toques.** Al dejar de ser un elemento posicionado, la
+barra perdió su `z-50`. El dropdown de colecciones tiende un `fixed inset-0
+z-10` **invisible** por encima de todo para capturar el toque que lo cierra, y
+un elemento posicionado le gana a uno estático sin importar el orden del DOM.
+Medido con `elementFromPoint` sobre las cuatro pestañas: las cuatro devolvían el
+fondo. Con el dropdown abierto, el primer toque en cualquier pestaña sólo cerraba
+el dropdown. Arreglado devolviéndoles `z-50` a las dos barras.
 
-**Regresión encontrada y NO arreglada: se pierde el lugar al volver atrás.**
-Medido con las dos variantes sobre dos pantallas largas:
+**2. La tarjeta de login se fue arriba.** `min-h-full` no resuelve contra un
+`main` estirado por flex, así que no hacía nada: centro de la tarjeta en 149 px
+en vez de 402. Arreglado haciendo `main` una columna flex y la tarjeta `flex-1`.
 
-| | ir a otra pantalla | volver atrás |
-|---|---|---|
-| Modelo viejo (documento scrollea) | 1922 → 0 | 0 → **1922** |
-| App shell (contenedor interno) | 2000 → 0 | 0 → **0** |
+**3. …y eso rompía el ancho de todas las páginas.** En un contenedor flex los
+márgenes automáticos se comen el espacio libre, así que un contenedor escrito
+`mx-auto max-w-xl` deja de estirarse: medido en **172 px en vez de 375**.
+Arreglado agregando `w-full` a los 14 contenedores de página.
 
-El navegador restaura el scroll *del documento*, y en el shell el documento ya
-no scrollea. Traducido: scrolleás "Mis recetas", abrís una receta, volvés, y
-arrancás arriba de todo. Pendiente de decisión de David.
+**4. El reset de scroll por ruta no hacía falta.** Medido quitándolo: Next ya
+lleva a 0 al navegar hacia adelante, también entre dos pantallas largas. Se
+sacó, porque además es lo que impediría restaurar el scroll al volver atrás.
 
-**El reset de scroll por ruta no hacía falta.** Medido quitándolo: Next ya lleva
-a 0 al navegar hacia adelante, también entre dos pantallas largas. El efecto de
-`AppShell` es redundante, y además es lo que impediría restaurar el scroll al
-volver atrás.
+## Archivos
 
-**Tercera variante medida: barra `sticky`.** `sticky bottom-0` con el documento
-scrolleando queda pegada abajo en todas las posiciones (y=0, 800, 1800 y al
-final), no usa `fixed`, y **el atrás restaura el scroll**. Es la mejor de las
-tres en la medición, con una reserva: depende de que WebKit respete
-`sticky bottom-0` en el último hijo, y eso no se puede verificar desde acá.
+- `src/lib/layout/app-shell.ts` — **nuevo.** Las clases del layout y
+  `hidesAppChrome()`, en un solo lugar para que los tests las lean.
+- `src/components/layout/AppShell.tsx` — **nuevo.** Decide si se dibuja el chrome.
+- `src/components/layout/navbar.tsx` — partido en `AppHeader` y `BottomNav`,
+  porque el `main` va entre los dos.
+- `src/components/layout/Providers.tsx` — usa `AppShell`.
+- `src/app/layout.tsx` — `<body>` toma las clases del layout.
+- `src/app/acceso/page.tsx`, `src/app/r/[token]/page.tsx` — `flex-1`.
+- Los 14 contenedores `mx-auto max-w-xl` de `src/app/**/page.tsx` — `w-full`.
+
+## Tests
+
+`tests/behavior/navigating-the-app.spec.ts`, 7 specs. Cada uno verificado
+rompiendo el código a propósito; los 7 rompimientos fallan y restaurar vuelve a
+verde.
 
 ## Lo que queda abierto
 
 **No está verificado en el teléfono.** Esto se cierra cuando David abra la app
-instalada, scrollee una receta larga y la barra siga abajo. Si sigue fallando,
-el siguiente sospechoso es `viewportFit: "cover"`.
+instalada, scrollee una receta larga y la barra siga abajo.
+
+Riesgo conocido: no se puede verificar desde acá que WebKit respete
+`sticky bottom-0` en el último hijo del flujo. Si fallara, el síntoma sería
+distinto y evidente — la barra se iría con el scroll en vez de quedarse en la
+mitad.
+
+## Pre-existentes detectados, no tocados
+
+- `src/proxy.ts` devuelve `{ error: "No autorizado" }`: una frase, no una key.
+  Viola la regla #8, y `seeing-an-error.spec.ts` sólo recorre `src/app/api`.
+- `CollectionGrid.tsx` tiene `"Todas las recetas"` hardcodeado dos veces, sin
+  `t()`. Viola la regla #1.
+- El panel de `CollectionSheet` tiene `pb-8` (32 px) y el indicador de inicio
+  mide 34: el botón de guardar queda justo encima, sin margen.

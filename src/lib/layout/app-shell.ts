@@ -1,32 +1,41 @@
 /**
- * The app is a shell, not a long document: one column exactly as tall as the
- * viewport that never scrolls itself. Everything the user scrolls lives inside
- * `SCROLL_AREA_CLASS`, so the bars around it have nothing to be mispositioned
- * against. See docs/HU-barra-navegacion-ios.md.
+ * One column as tall as the viewport, with the document itself doing the
+ * scrolling. That last part is load-bearing: the browser restores the position
+ * when you go back, and it only restores the *document's*. Moving the scroll
+ * into an inner container cost exactly that — measured, going back landed at 0
+ * instead of where you left off. See docs/HU-barra-navegacion-ios.md.
  */
-export const SHELL_CLASS = "h-dvh overflow-hidden flex flex-col";
-
-/** The only thing that scrolls. `overscroll-contain` stops the bounce from
- *  propagating to the shell when you hit the end of a recipe. */
-export const SCROLL_AREA_CLASS = "flex-1 overflow-y-auto overscroll-contain";
-
-/** The top bar is a sibling of the scroll area, so it is already always on top:
- *  it needs no `sticky`, and nothing scrolls under it to blur. */
-export const TOP_BAR_CLASS = "shrink-0 z-50 border-b border-line bg-background";
+export const SHELL_CLASS = "min-h-dvh flex flex-col";
 
 /**
- * `z-50` on both bars is not decoration: `z-index` applies to a flex item even
- * when it is not positioned, and without it the `fixed inset-0 z-10` backdrop
- * that closes the collections dropdown paints — and takes taps — on top of the
- * bars, because a positioned element beats a static one whatever the DOM order.
+ * The content between the two bars. It does not scroll by itself. It is a
+ * column so a page can ask to fill the space with `flex-1`: a percentage height
+ * does not resolve against a parent stretched by flex, which left the sign-in
+ * card pinned to the top instead of centred.
+ */
+export const CONTENT_CLASS = "flex flex-1 flex-col";
+
+/**
+ * Both bars are `sticky`, never `fixed`. That is the whole fix: on the app
+ * installed on an iPhone a `fixed` bar was being painted in the middle of the
+ * content, while this header — sticky since day one — always behaved. Sticky is
+ * laid out in flow and pinned by the scroll container, so there is no viewport
+ * anchoring left for iOS to get wrong.
  *
- * The bottom bar is a sibling too, deliberately not a positioned element: iOS
- * mispositions a `fixed` bar in an installed PWA, and the fix is to not need
- * one. `env(safe-area-inset-bottom)` keeps the icons clear of the iPhone's home
+ * `z-50` is not decoration: the collections dropdown lays a `fixed inset-0 z-10`
+ * sheet over everything to catch the tap that closes it, and a positioned
+ * element beats a static one whatever the DOM order. Without it, that sheet
+ * swallowed the first tap on every tab.
+ */
+export const TOP_BAR_CLASS =
+  "sticky top-0 z-50 border-b border-line bg-background/80 backdrop-blur";
+
+/**
+ * `env(safe-area-inset-bottom)` keeps the icons clear of the iPhone's home
  * indicator, which `viewportFit: "cover"` lets the viewport reach under.
  */
 export const BOTTOM_BAR_CLASS =
-  "shrink-0 z-50 border-t border-line bg-background pb-[env(safe-area-inset-bottom)]";
+  "sticky bottom-0 z-50 border-t border-line bg-background/95 backdrop-blur pb-[env(safe-area-inset-bottom)]";
 
 /**
  * Recipes shared by link are opened by outsiders: they must not see the header

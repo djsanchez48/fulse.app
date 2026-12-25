@@ -152,7 +152,7 @@ export default function MemoriaPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-6 pb-24">
+      <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface-2" />
@@ -163,7 +163,7 @@ export default function MemoriaPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-6 pb-24">
+    <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
       <div className="flex items-center gap-2 mb-1">
         <Brain className="h-5 w-5 text-orange-500" />
         <h1 className="text-title font-bold tracking-tight">{t("memory.title")}</h1>

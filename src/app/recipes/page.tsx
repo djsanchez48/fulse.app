@@ -94,7 +94,7 @@ export default function RecipesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-6 pb-24">
+    <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
       <h1 className="mb-5 text-title font-bold tracking-tight">{t("recipes.title")}</h1>
       <div className="mb-4 space-y-3">
         <div className="relative">

@@ -97,7 +97,7 @@ export default function SettingsPage() {
   const genLabel = generationCount === 1 ? "1 generación este mes" : `${generationCount} generaciones este mes`;
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-6 pb-24">
+    <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
       {/* Header */}
       <div className="mb-6 border-b border-line pb-4">
         <p className="text-center text-xs font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-2">🍳 Fulse</p>
