@@ -44,3 +44,14 @@ export const BOTTOM_BAR_CLASS =
 export function hidesAppChrome(pathname: string): boolean {
   return pathname.startsWith("/r/");
 }
+
+/**
+ * What a scroll target has to reserve so the sticky header does not land on top
+ * of it. The header is `h-14` (56px) plus a border, so 16 (64px) clears it.
+ */
+export const SCROLL_ANCHOR_CLASS = "scroll-mt-16";
+
+/** Honour the system setting instead of animating at someone who asked us not to. */
+export function scrollBehaviorFor(prefersReducedMotion: boolean): ScrollBehavior {
+  return prefersReducedMotion ? "auto" : "smooth";
+}

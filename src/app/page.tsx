@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Sparkles, Loader2, SendHorizontal, FileText, AlertTriangle, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { CollectionSheet } from "@/components/recipes/CollectionSheet";
 import { DraftCard } from "@/components/recipes/DraftCard";
+import { SCROLL_ANCHOR_CLASS, scrollBehaviorFor } from "@/lib/layout/app-shell";
 import { InlineRecipeEditor } from "@/components/recipes/InlineRecipeEditor";
 import { useI18n } from "@/lib/i18n-context";
 import type { GeneratedRecipe, ParsedRecipeResult } from "@/types/schemas";
@@ -45,6 +46,10 @@ export default function Home() {
   // hydrating and /api/drafts answering (~0.5-1 s) there was NOTHING on screen and
   // then it appeared out of nowhere. This reserves the space and shows it coming.
   const [draftsLoading, setDraftsLoading] = useState(true);
+  const recipeTop = useRef<HTMLDivElement>(null);
+  // Bumped when a draft is opened. The move cannot happen in the handler: there
+  // the recipe is not in the DOM yet, because setRecipe is what renders it.
+  const [draftOpened, setDraftOpened] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -67,14 +72,22 @@ export default function Home() {
         const res = await fetch("/api/drafts");
         if (!cancelled && res.ok) setDrafts(await res.json());
       } catch {
-        // Sin red no hay borradores que mostrar, pero el esqueleto tiene que
-        // apagarse igual: si no, queda latiendo para siempre.
+        // With no network there are no drafts to show, but the skeleton has to
+        // stop either way: otherwise it keeps pulsing forever.
       } finally {
         if (!cancelled) setDraftsLoading(false);
       }
     })();
     return () => { cancelled = true; };
   }, []);
+
+  // Opening a draft renders the recipe above the list you tapped from, so
+  // without this you stay looking at the list and nothing seems to happen.
+  useEffect(() => {
+    if (draftOpened === 0) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    recipeTop.current?.scrollIntoView({ behavior: scrollBehaviorFor(reduced), block: "start" });
+  }, [draftOpened]);
 
   async function handleGenerate(e?: React.FormEvent) {
     if (e) e.preventDefault();
@@ -311,7 +324,7 @@ export default function Home() {
       )}
 
       {recipe && (
-        <div className="mb-6 space-y-4">
+        <div ref={recipeTop} className={`mb-6 space-y-4 ${SCROLL_ANCHOR_CLASS}`}>
           {parseResult?.warnings && parseResult.warnings.length > 0 && (
             <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -403,7 +416,7 @@ export default function Home() {
           <div className="space-y-2">
             {drafts.map((draft) => (
               <DraftCard key={draft.id} draft={draft}
-                onView={(r) => { setRecipe(r); setDraftId(null); setMessages([]); setSaved(true); setSavedRecipeId(null); setJustUpdated(false); setError(""); setParseResult(null); }}
+                onView={(r) => { setDraftOpened((n) => n + 1); setRecipe(r); setDraftId(null); setMessages([]); setSaved(true); setSavedRecipeId(null); setJustUpdated(false); setError(""); setParseResult(null); }}
                 onSave={(r) => { setRecipe(r); setSource("ai"); setSheetOpen(true); }}
                 onDelete={(id) => setDrafts((p) => p.filter((d) => d.id !== id))} />
             ))}
