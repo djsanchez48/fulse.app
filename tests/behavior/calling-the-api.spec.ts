@@ -529,3 +529,33 @@ describe("Given I ask what I have spent this month", () => {
     expect(await res.json()).toEqual({ used: 7, limit: DEFAULT_MONTHLY_LIMIT });
   });
 });
+
+describe("Given a request that names the lists badly", () => {
+  // Found by throwing junk at the route against a real Postgres. It was a 500
+  // before today too: a malformed request reported as a broken app.
+  it.each([
+    ["null", null],
+    ["un string suelto", "c1"],
+    ["un número", 7],
+    ["un objeto", { a: 1 }],
+    ["un array con null adentro", [null]],
+    ["un array con un número adentro", [7]],
+  ])("when collectionIds is %s, then it answers 400 and not 500", async (_nombre, valor) => {
+    const { PATCH } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(mine());
+    const res = await PATCH(patch({ collectionIds: valor }), ctx("r1"));
+    expect(res.status).toBe(400);
+    expect(await errorKeyOf(res)).toBe("api_error.collection_ids_invalid");
+    expect(db.recipeCollection.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("when collectionIds is a proper empty array, then it is accepted", async () => {
+    const { PATCH } = await import("@/app/api/recipes/[id]/route");
+    db.recipe.findUnique.mockResolvedValue(mine());
+    db.collection.findMany.mockResolvedValue([]);
+    db.recipeCollection.findMany.mockResolvedValue([]);
+    db.recipe.update.mockResolvedValue(mine());
+    const res = await PATCH(patch({ collectionIds: [] }), ctx("r1"));
+    expect(res.status).toBe(200);
+  });
+});

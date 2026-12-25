@@ -101,6 +101,16 @@ export async function PATCH(
     }
 
     if (collectionIds !== undefined) {
+      // Anything that is not a list of ids used to reach Prisma and come back
+      // as a 500: a malformed request reported as a broken app. The caller
+      // gets told what is wrong instead.
+      if (!Array.isArray(collectionIds) || collectionIds.some((c) => typeof c !== "string")) {
+        return NextResponse.json(
+          { error: "api_error.collection_ids_invalid" },
+          { status: 400 },
+        );
+      }
+
       const existingCollections = await prisma.recipeCollection.findMany({
         where: { recipeId: id },
         select: { collectionId: true },
