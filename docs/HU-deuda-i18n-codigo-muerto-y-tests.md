@@ -1,6 +1,6 @@
 # Fulse — HU: saldar la deuda antes de meter usuarios
 
-**Estado: En progreso** — 2026-12-24
+**Estado: Implementado ✅** — 2026-12-24
 
 ## De dónde sale
 
@@ -71,8 +71,20 @@ ve. Se pide confirmación antes de borrar.
 Prisma simulado — sin base de datos, porque la única que hay es la de
 producción y contra producción no se prueba.
 
-Lo que se verifica en todas: que validen lo que reciben, que devuelvan una
-**key** y no una frase (Regla #8), y que el status sea el que corresponde.
+Lo que se verifica: que validen lo que reciben antes de llamar al modelo (que
+es lo que cuesta plata), que devuelvan una **key** que exista en i18n y no una
+frase (Regla #8), que el status sea el que corresponde — 400, 403, 404, 409,
+500 — y que una ruta que refusa no escriba igual en la base.
+
+Hay una que importa más que las otras: **mandar peso o estatura sin haber dado
+consentimiento devuelve 403 y no guarda nada.** Es el único dato de salud de la
+app y es el que más duele si se filtra.
+
+21 casos. Verificados rompiendo nueve cosas a propósito: quitar el tope de 10
+borradores, devolver una frase en vez de una key, dejar crear listas sin nombre,
+dejar duplicar un nombre, servir una receta que no existe, convertir un 404 en
+200 (dos veces), quitar el consentimiento de salud y dejar pasar un texto enorme
+al modelo. Las nueve hacen fallar un test.
 
 Esto es además la red para lo que viene: meter el filtro por usuario en 67
 consultas sin tests es como caminar a oscuras.
@@ -83,3 +95,28 @@ Fulse hoy es de un solo usuario: ningún modelo tiene `userId`, `UserProfile`
 tiene una sola fila con `id @default("main")`, y ninguna de las 20 rutas mira la
 sesión. Antes de sumar a nadie al allowlist hay que separar los datos por
 persona. Esta HU es el paso previo.
+
+
+## Lo que se encontró de paso
+
+Cosas que no estaban en la lista de David y aparecieron al medir:
+
+- **El idioma no persistía.** Se escribía en localStorage y no se leía nunca, así
+  que elegir English duraba hasta la próxima recarga. Toda la traducción que ya
+  existía en el repo era inalcanzable.
+- **Las fechas estaban fijas en `es-CO`**, así que en inglés salían en español.
+- **`nudges.ts` también estaba muerto** (99 líneas), igual que `suggestions.ts`.
+- **El camino de compartir por texto de WhatsApp quedó huérfano** cuando David
+  eligió "dejemos solo el crear link". `buildShareText` y compañía sólo los
+  llamaban sus propios tests. Esto corrige algo que le dije mal: el español de
+  `share.ts` no se ve al compartir, no se ve nunca.
+- **Varias keys ya existían sin usarse**: las nueve de `goals.*`, tres
+  placeholders de ajustes, `settings.allergies_placeholder` y
+  `api_error.title_required`. El componente tenía el español hardcodeado al lado.
+
+## Lo que queda para David
+
+- **`nutrition/match.ts` y el bloque de nutrición de `RecipeCard`**: construidos,
+  nunca encendidos. Falta pasar una prop. Encenderlo o borrarlo es decisión suya.
+- **La descripción del `metadata`** no se puede traducir sin mover el idioma de
+  localStorage a una cookie.
