@@ -5,6 +5,7 @@ import {
   BOTTOM_BAR_CLASS,
   SCROLL_AREA_CLASS,
   SHELL_CLASS,
+  TOP_BAR_CLASS,
   hidesAppChrome,
 } from "../../src/lib/layout/app-shell";
 
@@ -42,6 +43,23 @@ describe("Given the app installed on an iPhone, scrolling a long recipe", () => 
 
   it("when the bar sits at the bottom, then it clears the home indicator", () => {
     expect(BOTTOM_BAR_CLASS).toContain("pb-[env(safe-area-inset-bottom)]");
+  });
+});
+
+describe("Given the collections dropdown is open over the screen", () => {
+  it("when the user taps a tab in the bottom bar, then the tap reaches the bar", () => {
+    // The dropdown lays an invisible `fixed inset-0` sheet over everything to
+    // catch the tap that closes it. A positioned element beats a static one
+    // whatever the DOM order, so without an explicit z-index on the bars that
+    // sheet swallows the first tap on every tab.
+    const backdrop = read("src/components/recipes/CollectionGrid.tsx").match(
+      /className="fixed inset-0 z-(\d+)"/
+    );
+    expect(backdrop).not.toBeNull();
+    const barZ = Number(BOTTOM_BAR_CLASS.match(/\bz-(\d+)\b/)?.[1]);
+    const headerZ = Number(TOP_BAR_CLASS.match(/\bz-(\d+)\b/)?.[1]);
+    expect(barZ).toBeGreaterThan(Number(backdrop![1]));
+    expect(headerZ).toBeGreaterThan(Number(backdrop![1]));
   });
 });
 

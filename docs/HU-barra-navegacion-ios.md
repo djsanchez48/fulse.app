@@ -120,6 +120,41 @@ debajo.
 - Given abro una receta compartida, then no se dibuja nada de la app.
 - Given cualquier página, then ninguna usa `min-h-screen` adentro del shell.
 
+## Lo que encontró el full-test
+
+**Regresión introducida y arreglada: la barra perdía los toques.** Al dejar de
+ser `fixed`, la barra perdió su `z-50`. El dropdown de colecciones tiende un
+`fixed inset-0 z-10` invisible por encima de todo para capturar el toque que lo
+cierra, y un elemento posicionado le gana a uno estático sin importar el orden
+del DOM. Medido con `elementFromPoint` sobre las cuatro pestañas: las cuatro
+devolvían el fondo en vez de la barra. Con el dropdown abierto, el primer toque
+en cualquier pestaña sólo cerraba el dropdown. Arreglado devolviéndole `z-50` a
+las dos barras — `z-index` aplica a un flex item aunque no esté posicionado, así
+que la barra sigue en `position: static` y el arreglo de iOS se mantiene.
+
+**Regresión encontrada y NO arreglada: se pierde el lugar al volver atrás.**
+Medido con las dos variantes sobre dos pantallas largas:
+
+| | ir a otra pantalla | volver atrás |
+|---|---|---|
+| Modelo viejo (documento scrollea) | 1922 → 0 | 0 → **1922** |
+| App shell (contenedor interno) | 2000 → 0 | 0 → **0** |
+
+El navegador restaura el scroll *del documento*, y en el shell el documento ya
+no scrollea. Traducido: scrolleás "Mis recetas", abrís una receta, volvés, y
+arrancás arriba de todo. Pendiente de decisión de David.
+
+**El reset de scroll por ruta no hacía falta.** Medido quitándolo: Next ya lleva
+a 0 al navegar hacia adelante, también entre dos pantallas largas. El efecto de
+`AppShell` es redundante, y además es lo que impediría restaurar el scroll al
+volver atrás.
+
+**Tercera variante medida: barra `sticky`.** `sticky bottom-0` con el documento
+scrolleando queda pegada abajo en todas las posiciones (y=0, 800, 1800 y al
+final), no usa `fixed`, y **el atrás restaura el scroll**. Es la mejor de las
+tres en la medición, con una reserva: depende de que WebKit respete
+`sticky bottom-0` en el último hijo, y eso no se puede verificar desde acá.
+
 ## Lo que queda abierto
 
 **No está verificado en el teléfono.** Esto se cierra cuando David abra la app
