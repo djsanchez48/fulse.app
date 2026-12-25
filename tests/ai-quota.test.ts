@@ -31,6 +31,18 @@ describe("monthlyLimit", () => {
   });
 });
 
+describe("DEFAULT_MONTHLY_LIMIT", () => {
+  it("is a real ceiling and not a number that only looks like one", () => {
+    // The failure nobody would notice: a default of 1000000 reads like a cap,
+    // passes every other test, and protects nothing. The bounds are wide on
+    // purpose — this guards against a slipped zero, not against a judgement
+    // call about the right number.
+    expect(DEFAULT_MONTHLY_LIMIT).toBeGreaterThanOrEqual(30);
+    expect(DEFAULT_MONTHLY_LIMIT).toBeLessThanOrEqual(1000);
+    expect(Number.isInteger(DEFAULT_MONTHLY_LIMIT)).toBe(true);
+  });
+});
+
 describe("startOfMonth", () => {
   it("is midnight on the first", () => {
     const d = startOfMonth(new Date(2026, 11, 24, 18, 42, 7));

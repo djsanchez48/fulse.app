@@ -52,10 +52,13 @@ lleve el mes por delante.
 
 ## Decisiones
 
-**Cuánto.** `60 al mes por persona`, configurable con `AI_MONTHLY_LIMIT`. Son
-unas dos al día, de sobra para cocinar, y con once personas el peor caso queda
-en 660 al mes en vez de infinito. El número es de David: se cambia con una
-variable de entorno, sin tocar código.
+**Cuánto.** `150 al mes por persona`, configurable con `AI_MONTHLY_LIMIT`.
+
+El primer número fue 60, y estaba mal. Al medir el gasto ya registrado quedó
+claro: David iba en **33 ese mismo mes con una semana por delante**, o sea un
+ritmo de unas 40. Un tope de 60 habría sido un techo para la persona que más
+usa la app, por una multitud que todavía no llegó. Con once personas, 150 sigue
+siendo un techo —1.650 llamadas al mes— y no infinito.
 
 **El mes es el del calendario**, y se reinicia el día 1. Es lo que la pantalla
 ya daba a entender.
@@ -117,7 +120,7 @@ propósito, 10 cazadas**, pero dos sólo después de arreglar la prueba:
 
 ## Para cambiar el número
 
-`AI_MONTHLY_LIMIT` en Vercel. Por defecto 60. Un valor absurdo (`0`, `-5`,
+`AI_MONTHLY_LIMIT` en Vercel. Por defecto 150. Un valor absurdo (`0`, `-5`,
 `abc`, `12.5`) **no se obedece**: vuelve al default, porque un `0` por un dedazo
 dejaría a todo el mundo afuera y un `abc` convertido en "sin límite" es cómo una
 factura da una sorpresa.

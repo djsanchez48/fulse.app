@@ -7,8 +7,14 @@
  * See docs/HU-tope-de-gasto-por-persona.md.
  */
 
-/** Roughly two a day. Enough to cook with, far short of a runaway loop. */
-export const DEFAULT_MONTHLY_LIMIT = 60;
+/**
+ * Five a day. Picked against real use rather than a round number: on the day
+ * the cap was written David was at 33 for the month with a week to go, so a
+ * limit of 60 would have been a ceiling on the person who uses the app most,
+ * for a crowd that has not arrived yet. With eleven people the worst case is
+ * still a ceiling — 1.650 calls a month, not infinity.
+ */
+export const DEFAULT_MONTHLY_LIMIT = 150;
 
 /**
  * Reads the limit from configuration, falling back rather than trusting a
