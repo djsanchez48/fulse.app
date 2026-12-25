@@ -1,7 +1,7 @@
 "use client";
 
 import { I18nProvider } from "@/lib/i18n-context";
-import { Navbar } from "@/components/layout/navbar";
+import { AppShell } from "@/components/layout/AppShell";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
@@ -16,8 +16,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <I18nProvider>
       <AuthGuard>
-        <Navbar />
-        <main className="flex-1">{children}</main>
+        <AppShell>{children}</AppShell>
       </AuthGuard>
     </I18nProvider>
   );

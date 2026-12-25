@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/layout/Providers";
+import { SHELL_CLASS } from "@/lib/layout/app-shell";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,10 +40,10 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col pb-16" suppressHydrationWarning>
+      <body className={SHELL_CLASS} suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>
