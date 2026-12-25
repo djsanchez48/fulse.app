@@ -5,6 +5,16 @@ import { translations, t } from "@/lib/i18n";
 import type { TranslationKey } from "@/lib/i18n";
 import { apiErrorKey } from "@/lib/api-error";
 
+/**
+ * Everything that can answer a request with an error: the API routes and the
+ * proxy, which rejects a request without a session before any route runs. The
+ * proxy used to be left out, and that is exactly where a Spanish sentence
+ * survived the migration.
+ */
+function errorSources(): string[] {
+  return [...routeFiles("src/app/api"), "src/proxy.ts"];
+}
+
 function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry);
@@ -34,9 +44,9 @@ describe("Given a request to the API fails", () => {
     expect(apiErrorKey({ error: "Receta no encontrada" })).toBe("api_error.generic");
   });
 
-  it("then every key the API routes can answer with exists in both languages", () => {
+  it("then every key the API can answer with exists in both languages", () => {
     const keys = new Set<string>();
-    for (const file of routeFiles("src/app/api")) {
+    for (const file of errorSources()) {
       for (const m of readFileSync(file, "utf8").matchAll(/"(api_error\.[a-z_]+)"/g)) {
         keys.add(m[1]);
       }
@@ -45,14 +55,14 @@ describe("Given a request to the API fails", () => {
     // route error without its translation, which would print a raw key.
     expect(keys.size).toBeGreaterThan(30);
     for (const key of keys) {
-      expect(translations.es, `falta ${key} en es`).toHaveProperty(key);
-      expect(translations.en, `falta ${key} en en`).toHaveProperty(key);
+      expect(translations.es, `missing ${key} in es`).toHaveProperty(key);
+      expect(translations.en, `missing ${key} in en`).toHaveProperty(key);
     }
   });
 
-  it("then no API route answers with a hardcoded Spanish sentence", () => {
+  it("then nothing answering a request uses a hardcoded Spanish sentence", () => {
     const offenders: string[] = [];
-    for (const file of routeFiles("src/app/api")) {
+    for (const file of errorSources()) {
       for (const m of readFileSync(file, "utf8").matchAll(/error: "([^"]+)"/g)) {
         if (!m[1].startsWith("api_error.")) offenders.push(`${file}: ${m[1]}`);
       }

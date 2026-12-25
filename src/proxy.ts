@@ -13,7 +13,7 @@ export const proxy = auth((request) => {
   if (request.auth) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    return NextResponse.json({ error: "api_error.unauthorized" }, { status: 401 });
   }
 
   const loginUrl = new URL("/acceso", request.url);

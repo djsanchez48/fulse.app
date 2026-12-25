@@ -41,9 +41,9 @@ export default function Home() {
   const [profileHint, setProfileHint] = useState<{ type: string; value: string } | null>(null);
 
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
-  // La tira de borradores solo existía si ya había datos, así que entre que el
-  // teléfono hidrata y responde /api/drafts (~0,5-1 s) no se veía NADA y después
-  // aparecía de golpe. Con esto el espacio se reserva y se ve que viene en camino.
+  // The drafts strip only existed once the data was there, so between the phone
+  // hydrating and /api/drafts answering (~0.5-1 s) there was NOTHING on screen and
+  // then it appeared out of nowhere. This reserves the space and shows it coming.
   const [draftsLoading, setDraftsLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);

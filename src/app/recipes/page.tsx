@@ -28,12 +28,12 @@ export default function RecipesPage() {
   // Bumped by handlers that need the list refetched without changing a filter.
   const [reloadToken, setReloadToken] = useState(0);
   const [recipes, setRecipes] = useState<RecipeItem[]>([]);
-  // El spinner se DERIVA: está cargando mientras lo que hay en pantalla no
-  // corresponda a los filtros actuales. Antes era un flag que los handlers
-  // prendían y el efecto apagaba, y eso se trababa: elegir en el dropdown la
-  // colección que YA estaba activa prendía el flag, pero React descartaba el
-  // setState del filtro por ser el mismo valor, el efecto no volvía a correr y
-  // el spinner giraba para siempre. Derivado no puede pasar.
+  // The spinner is DERIVED: it is loading while what is on screen does not match
+  // the current filters. It used to be a flag the handlers turned on and the
+  // effect turned off, and that could stick: picking the collection that was
+  // ALREADY active turned the flag on, but React discarded the filter's setState
+  // for being the same value, so the effect never re-ran and the spinner kept
+  // going forever. Derived cannot do that.
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
@@ -71,12 +71,13 @@ export default function RecipesPage() {
           setLoadFailed(true);
         }
       } catch {
-        // Se cayó la red o el server. Sin esto la promesa quedaba rechazada y
-        // el spinner no paraba nunca: el caso "no carga" en el celular.
+        // The network or the server went down. Without this the promise stayed
+        // rejected and the spinner never stopped: the "never loads" case on the
+        // phone.
         if (!cancelled) setLoadFailed(true);
       } finally {
-        // Marca ESTE pedido como resuelto, haya salido bien o mal. Si se canceló
-        // no se toca: hay uno más nuevo en vuelo que marcará el suyo.
+        // Marks THIS request as settled, whether it went well or not. A cancelled
+        // one is left alone: there is a newer one in flight that will mark its own.
         if (!cancelled) setLoadedKey(requestKey);
       }
     })();
