@@ -1,7 +1,40 @@
 # Fulse — HU: separar los datos por persona
 
-**Estado: fases 1–3 implementadas ✅ en el código — la migración de la base NO
-se ha corrido.** Plan escrito 2026-12-24, código el mismo día.
+**Estado: Implementado ✅ — la migración de la base se corrió el 2026-12-24**
+(respaldo previo en `~/fulse-backups/`, ensayo con ROLLBACK, 128 filas migradas,
+`prisma migrate diff` devolvió "empty migration"). Plan, código, migración y
+pruebas, todo el 2026-12-24.
+
+Lo único que nadie ha visto todavía: la app con la sesión de David en el celular.
+Los datos están bien a nivel base, pero esa pantalla no la puede abrir un agente.
+
+
+## Cómo se prueba esto
+
+Tres redes, cada una mira algo distinto:
+
+1. **`tests/behavior/calling-the-api.spec.ts`** — Prisma falso. Comprueba los
+   `where` que escribimos: que la ruta pida el dueño, que devuelva 404, que no
+   escriba. Rápido y frágil ante un error de concepto: si el `where` está mal
+   pensado, el mock dice que sí igual.
+2. **`tests/behavior/keeping-my-data-to-myself.spec.ts`** — lectura estática del
+   código. Comprueba la *forma*: que ninguna consulta ancha sobre un modelo
+   personal se escriba sin mencionar al dueño, que toda ruta pregunte quién es
+   quien llama, que `id: "main"` no vuelva a aparecer nunca.
+3. **`tests/behavior/two-people-sharing-the-app.spec.ts`** — PostgreSQL de
+   verdad (PGlite en memoria, lo arranca `tests/db/setup.ts`). Comprueba el
+   *resultado*: que Ana no alcance lo de Beto. Es la única que puede probar lo
+   que vive en la base y no en el código — que la restricción
+   `@@unique([userId, name])` deja que las dos tengan una lista "Pollo", que
+   borrar a una persona se lleve lo suyo y nada más, que un perfil nuevo no
+   herede alergias ajenas.
+
+Cuesta ~1,5 s de los ~2 s que tarda `npm test`. Se paga porque las dos primeras
+redes no pueden, por construcción, responder la pregunta que importa antes de
+dejar entrar gente: *¿de verdad están separados?*
+
+Está todo en un archivo a propósito: vitest corre los archivos en paralelo y se
+pisarían el `TRUNCATE` entre ellos.
 
 ## La decisión de David
 

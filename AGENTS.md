@@ -69,6 +69,26 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **sacá la regla a una función pura** y probá esa (ver `src/lib/recipes/save.ts`).
 - Un spec que no falla cuando rompés el código a propósito no sirve: verificalo.
 
+### Hay un tercer nivel, para lo que vive en la base
+
+`tests/behavior/two-people-sharing-the-app.spec.ts` corre las rutas de verdad
+contra un PostgreSQL real — PGlite en memoria, lo arranca `tests/db/setup.ts`
+antes del suite y lo apaga al final. Cuesta ~1,5 s.
+
+Existe porque los otros dos niveles mockean Prisma, y entonces sólo pueden
+comprobar los `where` que alguien escribió, no que la base separe a dos
+personas. Lo que sólo se puede probar ahí: las restricciones de la base
+(`@@unique([userId, name])` dejando que dos personas tengan una lista "Pollo"),
+los borrados en cascada, y que una edición rechazada de verdad dejó la fila
+ajena intacta.
+
+- Va todo en **un solo archivo**: vitest corre los archivos en paralelo y dos
+  specs se pisarían el `TRUNCATE`.
+- Un solo cliente de Prisma, con `max: 1`. PGlite encola las consultas, así que
+  un pool pelea consigo mismo.
+- Si tocás la capa de datos (el schema, un `where` con `userId`, las rutas de
+  perfil), este archivo es el que tiene que seguir pasando.
+
 ## Regla #8: El código va en inglés, la app en español
 
 Decisión de David, 2026-12-08. El repo tenía las dos cosas mezcladas.
