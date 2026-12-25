@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { detectIngredientsFromImage } from "@/lib/ai/vision";
 import { currentUser, unauthorized } from "@/lib/auth/current-user";
+import { overMonthlyQuota } from "@/lib/ai/quota-guard";
 
 export async function POST(req: NextRequest) {
   try {
     const user = await currentUser();
     if (!user) return unauthorized();
-    void user; // identified for the per-person spend cap, step 7 of the plan
+    const over = await overMonthlyQuota(user.id);
+    if (over) return over;
     const { image } = await req.json();
 
     if (!image) {
@@ -16,7 +18,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ingredients = await detectIngredientsFromImage(image);
+    const ingredients = await detectIngredientsFromImage(user.id, image);
     return NextResponse.json({ ingredients });
   } catch (error) {
     console.error("Vision error:", error);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
 import { currentUser, unauthorized } from "@/lib/auth/current-user";
+import { overMonthlyQuota } from "@/lib/ai/quota-guard";
 
 const deepseek = new OpenAI({
   apiKey: process.env.DEEPSEEK_API_KEY,
@@ -16,6 +17,8 @@ export async function POST(
     const { id } = await params;
     const user = await currentUser();
     if (!user) return unauthorized();
+    const over = await overMonthlyQuota(user.id);
+    if (over) return over;
     const body = await req.json().catch(() => ({}));
     const force = body?.force === true;
 
@@ -58,6 +61,18 @@ export async function POST(
         },
       ],
       response_format: { type: "json_object" },
+    });
+
+    // Costaba plata y no dejaba rastro, así que el gasto de analizar la
+    // nutrición era invisible y ningún tope podía verlo.
+    await prisma.aiGeneration.create({
+      data: {
+        provider: "deepseek",
+        model: process.env.DEEPSEEK_MODEL ?? "deepseek-chat",
+        promptTokens: response.usage?.prompt_tokens,
+        completionTokens: response.usage?.completion_tokens,
+        userId: user.id,
+      },
     });
 
     const content = response.choices[0]?.message?.content ?? "{}";

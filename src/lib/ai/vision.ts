@@ -1,10 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { prisma } from "@/lib/prisma";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
 export async function detectIngredientsFromImage(
+  userId: string,
   imageBase64: string,
 ): Promise<string[]> {
   const model = process.env.ANTHROPIC_VISION_MODEL ?? "claude-3-haiku-20240307";
@@ -31,6 +33,18 @@ export async function detectIngredientsFromImage(
         ],
       },
     ],
+  });
+
+  // Anthropic is a second key and a second bill, and this call left no trace
+  // at all: the spend on reading the fridge could not be seen or capped.
+  await prisma.aiGeneration.create({
+    data: {
+      provider: "anthropic",
+      model,
+      promptTokens: response.usage?.input_tokens,
+      completionTokens: response.usage?.output_tokens,
+      userId,
+    },
   });
 
   const text = response.content

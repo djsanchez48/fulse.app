@@ -75,6 +75,10 @@ async function errorKeyOf(res: Response): Promise<string> {
 beforeEach(() => {
   vi.clearAllMocks();
   auth.currentUser.mockResolvedValue({ id: ME, email: "david@example.com" });
+  // A fresh month by default. Left unset it returns undefined, and
+  // `undefined >= limit` is false, so every test would pass the cap by
+  // accident instead of because the cap let it through.
+  db.aiGeneration.count.mockResolvedValue(0);
   db.$transaction.mockImplementation(async (arg: unknown) =>
     typeof arg === "function" ? (arg as (c: unknown) => unknown)(db) : arg,
   );
@@ -436,5 +440,92 @@ describe("Given nobody is signed in", () => {
     const res = await POST(post({ messages: [{ role: "user", content: "algo" }] }));
     expect(res.status).toBe(401);
     expect(ai.generateRecipe).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// El tope de gasto. Una sola llave de DeepSeek y una de Anthropic, compartidas
+// entre todos: lo que importa es que el freno llegue ANTES de pagar.
+// Ver docs/HU-tope-de-gasto-por-persona.md.
+// ---------------------------------------------------------------------------
+
+import { DEFAULT_MONTHLY_LIMIT } from "@/lib/ai/quota";
+
+describe("Given I have used up this month's AI recipes", () => {
+  beforeEach(() => {
+    db.aiGeneration.count.mockResolvedValue(DEFAULT_MONTHLY_LIMIT);
+  });
+
+  it("when I ask for another recipe, then it refuses with 429 and the model is never called", async () => {
+    const { POST } = await import("@/app/api/ai/generate/route");
+    const res = await POST(post({ messages: [{ role: "user", content: "algo" }] }));
+    expect(res.status).toBe(429);
+    expect(await errorKeyOf(res)).toBe("api_error.monthly_limit_reached");
+    // The whole point: refusing after the call has been paid for protects nothing.
+    expect(ai.generateRecipe).not.toHaveBeenCalled();
+  });
+
+  it("when I paste a recipe to import, then nothing is sent to the model", async () => {
+    const { POST } = await import("@/app/api/ai/parse-recipe/route");
+    const res = await POST(post({ text: "200 g de pasta" }));
+    expect(res.status).toBe(429);
+    expect(ai.parseRecipe).not.toHaveBeenCalled();
+  });
+
+  it("when I photograph my fridge, then nothing is sent to Anthropic either", async () => {
+    // Anthropic is a separate key and a separate bill; the cap covers both.
+    const { POST } = await import("@/app/api/ai/vision/route");
+    const res = await POST(post({ image: "abc" }));
+    expect(res.status).toBe(429);
+    expect(ai.detectIngredientsFromImage).not.toHaveBeenCalled();
+  });
+
+  it("when I ask the AI to adjust a recipe of mine, then it is refused too", async () => {
+    const { POST } = await import("@/app/api/recipes/[id]/adjust/route");
+    db.recipe.findUnique.mockResolvedValue(mine({ ingredients: [] }));
+    const res = await POST(post({ instruction: "dobla las porciones" }), ctx("r1"));
+    expect(res.status).toBe(429);
+    expect(ai.adjustRecipe).not.toHaveBeenCalled();
+  });
+
+  it("when I only read my own recipes, then nothing is in my way", async () => {
+    // The cap is about spending, not about using the app.
+    const { GET } = await import("@/app/api/recipes/route");
+    db.recipe.findMany.mockResolvedValue([]);
+    const res = await GET(get("http://localhost/api/recipes"));
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("Given I am inside this month's allowance", () => {
+  it("when I am one short of the limit, then the recipe is still generated", async () => {
+    db.aiGeneration.count.mockResolvedValue(DEFAULT_MONTHLY_LIMIT - 1);
+    ai.generateRecipe.mockResolvedValue({ title: "Pasta", draftId: "d1" });
+    const { POST } = await import("@/app/api/ai/generate/route");
+    const res = await POST(post({ messages: [{ role: "user", content: "algo" }] }));
+    expect(res.status).toBe(200);
+    expect(ai.generateRecipe).toHaveBeenCalled();
+  });
+
+  it("when the month is counted, then it counts MY calls since the first", async () => {
+    db.aiGeneration.count.mockResolvedValue(0);
+    ai.generateRecipe.mockResolvedValue({ title: "Pasta", draftId: "d1" });
+    const { POST } = await import("@/app/api/ai/generate/route");
+    await POST(post({ messages: [{ role: "user", content: "algo" }] }));
+    expect(db.aiGeneration.count).toHaveBeenCalledWith({
+      where: { userId: ME, createdAt: { gte: expect.any(Date) } },
+    });
+  });
+});
+
+describe("Given I ask what I have spent this month", () => {
+  it("when I open Ajustes, then it answers with the count and the limit", async () => {
+    db.aiGeneration.count.mockResolvedValue(7);
+    const { GET } = await import("@/app/api/profile/usage/route");
+    const res = await GET();
+    expect(res.status).toBe(200);
+    // Counted from AiGeneration, not from drafts: /api/drafts takes ten, so the
+    // old number could never pass ten however much had been spent.
+    expect(await res.json()).toEqual({ used: 7, limit: DEFAULT_MONTHLY_LIMIT });
   });
 });

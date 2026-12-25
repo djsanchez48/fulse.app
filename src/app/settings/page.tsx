@@ -31,7 +31,7 @@ export default function SettingsPage() {
     age: null, weightKg: null, heightCm: null, activityLevel: null, biologicalSex: null,
     healthDataConsentAt: null,
   });
-  const [generationCount, setGenerationCount] = useState(0);
+  const [usage, setUsage] = useState({ used: 0, limit: 0 });
   const [saved, setSaved] = useState<"idle" | "saving" | "saved">("idle");
   const [consent, setConsent] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -87,14 +87,19 @@ export default function SettingsPage() {
     });
   }, []);
 
+  // Was counted from /api/drafts, which takes ten, so the number could never
+  // pass ten however much had actually been spent. Now it comes from the same
+  // count the cap itself uses.
   useEffect(() => {
-    const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-    fetch("/api/drafts").then((r) => r.json()).then((drafts) => {
-      setGenerationCount(drafts.filter((d: { createdAt: string }) => d.createdAt >= startOfMonth).length);
-    });
+    fetch("/api/profile/usage")
+      .then((r) => r.json())
+      .then((u) => {
+        if (typeof u?.used === "number" && typeof u?.limit === "number") setUsage(u);
+      })
+      .catch(() => {});
   }, []);
 
-  const genLabel = t(generationCount === 1 ? "settings.generations_one" : "settings.generations_other", { n: generationCount });
+  const genLabel = t("settings.generations_of_limit", { n: usage.used, limit: usage.limit });
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">

@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateRecipe } from "@/lib/ai/recipe-generator";
 import { currentUser, unauthorized } from "@/lib/auth/current-user";
+import { overMonthlyQuota } from "@/lib/ai/quota-guard";
 
 export async function POST(req: NextRequest) {
   try {
     const user = await currentUser();
     if (!user) return unauthorized();
+    const over = await overMonthlyQuota(user.id);
+    if (over) return over;
     const { messages } = await req.json();
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {

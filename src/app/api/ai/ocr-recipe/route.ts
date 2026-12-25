@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { parseRecipe } from "@/lib/ai/recipe-parser";
 import { currentUser, unauthorized } from "@/lib/auth/current-user";
+import { overMonthlyQuota } from "@/lib/ai/quota-guard";
+import { prisma } from "@/lib/prisma";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -11,6 +13,8 @@ export async function POST(req: NextRequest) {
   try {
     const user = await currentUser();
     if (!user) return unauthorized();
+    const over = await overMonthlyQuota(user.id);
+    if (over) return over;
     const { image } = await req.json();
 
     if (!image) {
@@ -42,6 +46,19 @@ export async function POST(req: NextRequest) {
           ],
         },
       ],
+    });
+
+    // Anthropic, billed apart from DeepSeek, and it left no trace: only the
+    // parseRecipe half of this route was ever counted, so reading a photo of a
+    // recipe was half-invisible spend.
+    await prisma.aiGeneration.create({
+      data: {
+        provider: "anthropic",
+        model: process.env.ANTHROPIC_VISION_MODEL ?? "claude-3-haiku-20240307",
+        promptTokens: response.usage?.input_tokens,
+        completionTokens: response.usage?.output_tokens,
+        userId: user.id,
+      },
     });
 
     const extractedText = response.content

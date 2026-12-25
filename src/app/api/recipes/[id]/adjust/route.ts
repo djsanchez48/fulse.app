@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUser, unauthorized } from "@/lib/auth/current-user";
 import { adjustRecipe } from "@/lib/ai/recipe-adjuster";
 import { diffRecipes, type RecipeComparable } from "@/lib/recipes/diff";
+import { overMonthlyQuota } from "@/lib/ai/quota-guard";
 
 /**
  * Proposes an adjustment; writes NOTHING. Applying it is the job of the existing
@@ -16,6 +17,8 @@ export async function POST(
     const { id } = await params;
     const user = await currentUser();
     if (!user) return unauthorized();
+    const over = await overMonthlyQuota(user.id);
+    if (over) return over;
     const { instruction } = await req.json();
 
     if (typeof instruction !== "string" || !instruction.trim()) {

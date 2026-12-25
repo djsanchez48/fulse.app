@@ -293,8 +293,7 @@ const translations = {
     "allergy.vegetariano": "🥩 Vegetariano/a",
     "allergy.vegano": "🌱 Vegano/a",
 
-    "settings.generations_one": "1 generación este mes",
-    "settings.generations_other": "{n} generaciones este mes",
+    "settings.generations_of_limit": "{n} de {limit} generaciones este mes",
 
     "hint.allergy_question": "Eso suena a alergia — ¿la agrego a tu perfil para nunca incluir \"{value}\"?",
     "hint.disliked_question": "¿Guardo que no te gusta \"{value}\"?",
@@ -354,6 +353,8 @@ const translations = {
     "api_error.ingredient_must_be_object": "Cada ingrediente debe ser un objeto",
     "api_error.ingredient_needs_name": "Cada ingrediente necesita un nombre",
     "api_error.ocr_no_text": "No se pudo extraer texto de la imagen",
+    "api_error.monthly_limit_reached": "Llegaste a tu límite de recetas con IA de este mes. Se reinicia el día 1.",
+    "api_error.usage_fetch_failed": "No pudimos leer tu uso de este mes.",
     "api_error.health_data_delete_failed": "No pudimos borrar tus datos de salud.",
     "api_error.draft_not_found": "Ese borrador ya no está.",
   },
@@ -680,8 +681,7 @@ Don't repeat the same mold in every recipe. If everything you propose ends up be
     "allergy.vegetariano": "🥩 Vegetarian",
     "allergy.vegano": "🌱 Vegan",
 
-    "settings.generations_one": "1 generation this month",
-    "settings.generations_other": "{n} generations this month",
+    "settings.generations_of_limit": "{n} of {limit} generations this month",
 
     "hint.allergy_question": "That sounds like an allergy — should I add it to your profile so \"{value}\" never shows up?",
     "hint.disliked_question": "Want me to remember you dislike \"{value}\"?",
@@ -741,6 +741,8 @@ Don't repeat the same mold in every recipe. If everything you propose ends up be
     "api_error.ingredient_must_be_object": "Each ingredient must be an object",
     "api_error.ingredient_needs_name": "Each ingredient needs a name",
     "api_error.ocr_no_text": "Could not extract text from the image",
+    "api_error.monthly_limit_reached": "You have used up this month's AI recipes. It resets on the 1st.",
+    "api_error.usage_fetch_failed": "We could not read this month's usage.",
     "api_error.health_data_delete_failed": "We could not delete your health data.",
     "api_error.draft_not_found": "That draft is gone.",
   },
