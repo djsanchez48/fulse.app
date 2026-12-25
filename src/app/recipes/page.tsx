@@ -10,6 +10,7 @@ import { CollectionDropdown } from "@/components/recipes/CollectionGrid";
 import { CollectionManager } from "@/components/recipes/CollectionManager";
 import { useI18n } from "@/lib/i18n-context";
 import { buildRequestKey, isListLoading } from "@/lib/recipes/list-state";
+import { TAP_TARGET_CLASS } from "@/lib/layout/touch";
 import Link from "next/link";
 
 interface Collection { id: string; name: string; emoji: string | null; _count: { recipes: number }; }
@@ -145,8 +146,8 @@ export default function RecipesPage() {
             <div key={recipe.id} className="relative group">
               <RecipeListItem recipe={recipe} />
               <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); setBookmarkRecipe({ id: recipe.id, collectionIds: recipe.collections.map((rc) => rc.collection.id) }); setBookmarkOpen(true); }}
-                className="absolute right-3 top-3 rounded-full p-1.5 text-zinc-400 opacity-0 group-hover:opacity-100 hover:bg-orange-100 hover:text-orange-500 transition-all dark:hover:bg-orange-900/30">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+                className={`absolute right-1 top-1 ${TAP_TARGET_CLASS} rounded-full text-zinc-400 transition-colors hover:bg-orange-100 hover:text-orange-500 dark:hover:bg-orange-900/30`}>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
               </button>
             </div>
           ))}

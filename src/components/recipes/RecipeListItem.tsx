@@ -59,6 +59,7 @@ export function RecipeListItem({ recipe }: RecipeListItemProps) {
                 </div>
               )}
             </div>
+            {/* hover-only: decorative, not a control — the whole row is a Link */}
             <Bookmark className="mt-0.5 h-4 w-4 shrink-0 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100 dark:text-zinc-600" />
           </div>
         </CardContent>
