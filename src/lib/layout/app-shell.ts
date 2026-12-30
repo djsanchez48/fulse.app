@@ -38,6 +38,42 @@ export const BOTTOM_BAR_CLASS =
   "sticky bottom-0 z-50 border-t border-line bg-background/95 backdrop-blur pb-[env(safe-area-inset-bottom)]";
 
 /**
+ * What a sheet or dialog covering the whole screen must use.
+ *
+ * It is `z-[60]`, not `z-50`, and that difference is the whole point: both bars
+ * are `z-50`, and when two positioned elements tie on z-index the one later in
+ * the DOM wins. The bars are rendered by the shell *after* `<main>`, so a
+ * `z-50` sheet inside a page lost the tie and was painted under the bottom bar
+ * — which quietly hid its own buttons. David hit this trying to save a recipe:
+ * he could tick a list, but "Guardar" was behind the navigation and there was
+ * no error to explain it, because nothing had failed. See
+ * docs/HU-barra-navegacion-ios.md.
+ *
+ * Anything that must stay *under* the bars (the dropdown's tap-catcher in
+ * CollectionGrid) keeps its own low z-index and does not use this.
+ */
+export const OVERLAY_CLASS = "fixed inset-0 z-[60] flex items-end justify-center";
+
+/**
+ * The bottom padding a sheet needs so its last row clears the iPhone's home
+ * indicator, which `viewportFit: "cover"` lets the viewport reach under. The
+ * bars get this from BOTTOM_BAR_CLASS; a sheet sits above them and needs its own.
+ */
+export const SHEET_PADDING_CLASS = "p-6 pb-[calc(2rem+env(safe-area-inset-bottom))]";
+
+/**
+ * The z-index a class string asks for, or null if it names none. Pulled out as
+ * a function so the rule "an overlay outranks the bars" can be checked by a
+ * test instead of by whoever reads the file next.
+ */
+export function zIndexOf(className: string): number | null {
+  const bracket = className.match(/\bz-\[(\d+)\]/);
+  if (bracket) return Number(bracket[1]);
+  const plain = className.match(/\bz-(\d+)\b/);
+  return plain ? Number(plain[1]) : null;
+}
+
+/**
  * Recipes shared by link are opened by outsiders: they must not see the header
  * or the navigation into the app's private sections.
  */

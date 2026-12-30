@@ -148,3 +148,38 @@ mitad.
   `t()`. Viola la regla #1.
 - El panel de `CollectionSheet` tiene `pb-8` (32 px) y el indicador de inicio
   mide 34: el botón de guardar queda justo encima, sin margen.
+
+---
+
+## Secuela: la barra se comía el botón de guardar (2026-12-30)
+
+David generó una receta en el iPhone, abrió "Guardar en…", marcó una lista —
+y no pudo guardarla. **No salió ningún mensaje de error**, porque nada había
+fallado: el botón estaba ahí, debajo de la barra de navegación.
+
+La causa es el empate. Las dos barras son `z-50`. La hoja de colecciones
+también era `z-50`. Cuando dos elementos posicionados empatan en z-index gana
+el que va **después en el DOM**, y el shell renderiza las barras después del
+`<main>` donde vive la hoja. La barra ganaba y se pintaba encima.
+
+Lo que confirmó el diagnóstico antes de tocar nada: 0 recetas creadas ese día,
+1 borrador sin guardar, 1 llamada a IA en la última hora. El flujo llegaba
+hasta generar y se moría al guardar.
+
+**El arreglo:** `OVERLAY_CLASS` en `src/lib/layout/app-shell.ts`, con `z-[60]`,
+y `SHEET_PADDING_CLASS` con `calc(2rem + env(safe-area-inset-bottom))` para que
+la última fila no quede bajo el indicador de inicio del iPhone. La hoja ya no
+declara su propio z-index.
+
+El overlay de `CollectionGrid` (`z-10`/`z-20`) se queda **debajo** de las
+barras a propósito: sólo existe para atrapar el toque que cierra el menú.
+
+**La red que queda:** `tests/behavior/saving-a-recipe-into-a-list.spec.ts`
+comprueba que el overlay gane por mayor a las dos barras (empatar es el bug,
+no un casi), que lleve el margen del safe-area, que la hoja siga ofreciendo un
+botón de guardar, y recorre todo `src/` para que ninguna hoja nueva vuelva a
+nacer con un z-index que pierda contra las barras. Verificado con 5 roturas a
+propósito, las 5 cazadas, incluida la original.
+
+`CACHE_NAME` subió a `fulse-v7` para que el arreglo llegue a la app ya
+instalada en el celular.
