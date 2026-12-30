@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles, BookOpen, ChefHat, Settings } from "lucide-react";
+import { Sparkles, BookOpen, UtensilsCrossed, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n-context";
 import { BOTTOM_BAR_CLASS, TOP_BAR_CLASS } from "@/lib/layout/app-shell";
@@ -29,7 +29,12 @@ export function BottomNav() {
   const navTabs = [
     { href: "/", label: t("nav.create"), icon: Sparkles },
     { href: "/recipes", label: t("nav.recipes"), icon: BookOpen },
-    { href: "/pantry", label: t("nav.pantry"), icon: ChefHat },
+    // "Mi nevera" used to be here. It is not a place you go to, it is an
+    // action you fire: a photo in, a recipe out, nothing kept between visits.
+    // A tab should lead somewhere with content of its own, and the list of
+    // places does. It now lives as a button on the create screen.
+    // See docs/HU-restaurantes.md.
+    { href: "/restaurantes", label: t("nav.restaurants"), icon: UtensilsCrossed },
     { href: "/settings", label: t("nav.settings"), icon: Settings },
   ];
 

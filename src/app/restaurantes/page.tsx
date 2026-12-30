@@ -1,0 +1,170 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { Search, Plus, Loader2, Star, MapPin } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n-context";
+import { apiErrorKey } from "@/lib/api-error";
+import {
+  groupByCityAndZone, applyFilters, cuisinesIn,
+  VISITED, WANT_TO_GO, NO_ZONE,
+  type Restaurant,
+} from "@/lib/restaurants/group";
+
+export default function RestaurantsPage() {
+  const { t } = useI18n();
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const [cuisine, setCuisine] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/restaurants");
+      if (!res.ok) { setError(t(apiErrorKey(await res.json()))); return; }
+      setRestaurants(await res.json());
+      setError(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    setAdding(true);
+    try {
+      const res = await fetch("/api/restaurants", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) { setError(t(apiErrorKey(await res.json()))); return; }
+      setNewName("");
+      await load();
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  const filtered = applyFilters(restaurants, { status, cuisine, search });
+  const groups = groupByCityAndZone(filtered);
+  const cuisines = cuisinesIn(restaurants);
+
+  return (
+    <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
+      <h1 className="mb-1 text-title font-bold tracking-tight">{t("rest.title")}</h1>
+      <p className="mb-5 text-sm text-zinc-500 dark:text-zinc-400">{t("rest.subtitle")}</p>
+
+      {/* Only the name. If adding a place is work, the list dies. */}
+      <form onSubmit={add} className="mb-4 flex gap-2">
+        <Input placeholder={t("rest.add_placeholder")} value={newName}
+          onChange={(e) => setNewName(e.target.value)} className="text-sm" />
+        <Button type="submit" size="icon" disabled={!newName.trim() || adding} className="shrink-0 h-11 w-11">
+          {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+        </Button>
+      </form>
+
+      {error && (
+        <p className="mb-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+      )}
+
+      {restaurants.length > 0 && (
+        <div className="mb-5 space-y-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Input placeholder={t("rest.search")} value={search}
+              onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Chip active={status === null} onClick={() => setStatus(null)}>{t("rest.all")}</Chip>
+            <Chip active={status === VISITED} onClick={() => setStatus(VISITED)}>{t("rest.visited")}</Chip>
+            <Chip active={status === WANT_TO_GO} onClick={() => setStatus(WANT_TO_GO)}>{t("rest.want_to_go")}</Chip>
+            {cuisines.map((c) => (
+              <Chip key={c} active={cuisine === c} onClick={() => setCuisine(cuisine === c ? null : c)}>{c}</Chip>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-zinc-400" /></div>
+      ) : restaurants.length === 0 ? (
+        <div className="rounded-2xl border border-line bg-surface p-6 text-center">
+          <p className="text-sm font-medium">{t("rest.empty")}</p>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("rest.empty_hint")}</p>
+        </div>
+      ) : groups.length === 0 ? (
+        <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">{t("rest.empty_filtered")}</p>
+      ) : (
+        <div className="space-y-6">
+          {groups.map((city) => (
+            <section key={city.city || "__sin__"}>
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                {city.city || t("rest.no_city")}
+              </h2>
+              <div className="space-y-4">
+                {city.zones.map((zone) => (
+                  <div key={zone.zone || "__sin__"}>
+                    {(zone.zone !== NO_ZONE || city.zones.length > 1) && (
+                      <h3 className="mb-1.5 text-xs text-zinc-400">{zone.zone || t("rest.no_zone")}</h3>
+                    )}
+                    <ul className="space-y-1.5">
+                      {zone.restaurants.map((r) => <Row key={r.id} r={r} t={t} />)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Row({ r, t }: { r: Restaurant; t: (k: string) => string }) {
+  const visited = r.status === VISITED;
+  return (
+    <li>
+      <Link href={`/restaurantes/${r.id}`}
+        className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-3 hover:bg-surface-2">
+        <span className="flex w-10 shrink-0 items-center gap-0.5 text-sm font-semibold">
+          {visited && r.rating !== null ? (
+            <><Star className="h-3.5 w-3.5 text-orange-500" />{r.rating}</>
+          ) : (
+            <MapPin className="h-4 w-4 text-zinc-400" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{r.name}</span>
+          <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+            {[r.cuisine, r.priceRange, visited ? t("rest.visited") : t("rest.want_to_go")]
+              .filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick}
+      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+        active
+          ? "border-orange-500 bg-orange-500 text-white"
+          : "border-line bg-surface text-zinc-600 hover:bg-surface-2 dark:text-zinc-300"
+      }`}>
+      {children}
+    </button>
+  );
+}

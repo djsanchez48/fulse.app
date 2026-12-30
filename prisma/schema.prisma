@@ -24,6 +24,7 @@ model User {
   profile          UserProfile?
   aiGenerations    AiGeneration[]
   preferenceEvents PreferenceEvent[]
+  restaurants      Restaurant[]
 }
 
 model Recipe {
@@ -132,6 +133,41 @@ model UserProfile {
   knowledgeProfile      String?
   userId                String    @unique
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/**
+ * Un lugar donde comer: los que ya probaste y los que quieres probar.
+ *
+ * Nace con userId porque la app ya es de varias personas. La HU se escribio
+ * antes de separar los datos y el modelo no lo traia; sin esto la lista de
+ * restaurantes seria la unica tabla compartida entre todos.
+ *
+ * Solo name y status son obligatorios a proposito: una lista personal que
+ * exige muchos datos termina vacia.
+ */
+model Restaurant {
+  id           String    @id @default(cuid())
+  name         String
+  city         String?
+  zone         String? // zona dentro de la ciudad (El Poblado, Zona G...)
+  cuisine      String? // italiana, sushi, parrilla...
+  status       String    @default("pendiente") // "visitado" | "pendiente"
+  rating       Float? // 1-10. Float y no Int para poder poner 8.5.
+  favoriteDish String?
+  priceRange   String? // "$" | "$$" | "$$$"
+  address      String?
+  mapsUrl      String?
+  notes        String?
+  lastVisitAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, city, zone])
 }
 
 model GenerationDraft {

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Sparkles, Loader2, SendHorizontal, FileText, AlertTriangle, Camera } from "lucide-react";
+import { Sparkles, Loader2, SendHorizontal, FileText, AlertTriangle, Camera, Refrigerator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecipeCard } from "@/components/recipes/RecipeCard";
 import { CollectionSheet } from "@/components/recipes/CollectionSheet";
 import { DraftCard } from "@/components/recipes/DraftCard";
 import { SCROLL_ANCHOR_CLASS, scrollBehaviorFor } from "@/lib/layout/app-shell";
 import { InlineRecipeEditor } from "@/components/recipes/InlineRecipeEditor";
+import Link from "next/link";
 import { useI18n } from "@/lib/i18n-context";
 import type { GeneratedRecipe, ParsedRecipeResult } from "@/types/schemas";
 import { Chip } from "@/components/ui/chip";
@@ -283,6 +284,15 @@ export default function Home() {
               className="w-full min-h-28 rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-400" />
             <Button type="submit" disabled={loading || !prompt.trim()} className="w-full h-11">
               {loading ? <><Loader2 className="h-4 w-4 animate-spin" />{t("create.generating")}</> : <><Sparkles className="h-4 w-4" />{t("create.generate")}</>}
+            </Button>
+            {/* The fridge used to be a tab of its own. It is an action, not a
+                place, so it belongs next to the other way of starting a
+                recipe. See docs/HU-restaurantes.md. */}
+            <Button asChild type="button" variant="outline" className="w-full h-11">
+              <Link href="/pantry">
+                <Refrigerator className="h-4 w-4" />
+                {t("create.pantry_button")}
+              </Link>
             </Button>
           </form>
         </>

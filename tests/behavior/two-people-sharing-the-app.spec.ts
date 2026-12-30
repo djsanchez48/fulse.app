@@ -56,7 +56,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.$executeRawUnsafe(
-    `TRUNCATE "RecipeIngredient","RecipeCollection","Recipe","Collection","GenerationDraft","PreferenceEvent","AiGeneration","UserProfile","Ingredient","User" CASCADE`,
+    `TRUNCATE "RecipeIngredient","RecipeCollection","Recipe","Collection","GenerationDraft","PreferenceEvent","AiGeneration","UserProfile","Ingredient","Restaurant","User" CASCADE`,
   );
   ana = (await db.user.create({ data: { email: "ana@local.test", name: "Ana" } })).id;
   beto = (await db.user.create({ data: { email: "beto@local.test", name: "Beto" } })).id;
@@ -273,5 +273,124 @@ describe("Given a recipe title full of awkward text", () => {
     asBeto();
     await POST(post({ title: "B", steps: ["x"], ingredients: [{ name: "tomate" }] }));
     expect(await db.ingredient.count()).toBe(1);
+  });
+});
+
+describe("Given two people keeping a list of places to eat", () => {
+  it("when each adds one, then neither sees the other's", async () => {
+    const { POST, GET } = await import("@/app/api/restaurants/route");
+    asAna();
+    await POST(post({ name: "Carmen", city: "Medellín" }));
+    asBeto();
+    await POST(post({ name: "Osaka", city: "Bogotá" }));
+
+    asAna();
+    const hers = await (await GET()).json();
+    asBeto();
+    const his = await (await GET()).json();
+
+    expect(hers.map((r: { name: string }) => r.name)).toEqual(["Carmen"]);
+    expect(his.map((r: { name: string }) => r.name)).toEqual(["Osaka"]);
+    expect(await db.restaurant.count()).toBe(2);
+  });
+
+  it("when one opens the other's place by id, then it answers like it does not exist", async () => {
+    const his = await db.restaurant.create({ data: { name: "De Beto", userId: beto } });
+    asAna();
+    const { GET } = await import("@/app/api/restaurants/[id]/route");
+    const res = await GET(get(), ctx(his.id));
+    expect(res.status).toBe(404);
+  });
+
+  it("when one edits or deletes the other's place, then the stored row is untouched", async () => {
+    const his = await db.restaurant.create({
+      data: { name: "De Beto", userId: beto, rating: 8, status: "visitado" },
+    });
+    asAna();
+    const { PATCH, DELETE } = await import("@/app/api/restaurants/[id]/route");
+    expect((await PATCH(patch({ name: "Secuestrado", rating: 1 }), ctx(his.id))).status).toBe(404);
+    expect((await DELETE(get(), ctx(his.id))).status).toBe(404);
+
+    const stored = await db.restaurant.findUnique({ where: { id: his.id } });
+    expect(stored?.name).toBe("De Beto");
+    expect(stored?.rating).toBe(8);
+    expect(stored?.userId).toBe(beto);
+  });
+
+  it("when somebody puts the other's id in the body, then it is still saved as theirs", async () => {
+    asAna();
+    const { POST } = await import("@/app/api/restaurants/route");
+    await POST(post({ name: "Plantado", userId: beto, user: { connect: { id: beto } } }));
+    expect((await db.restaurant.findFirst())?.userId).toBe(ana);
+  });
+
+  it("when one of them is removed, then their places go and nobody else's do", async () => {
+    await db.restaurant.create({ data: { name: "De Ana", userId: ana } });
+    await db.restaurant.create({ data: { name: "De Beto", userId: beto } });
+    await db.user.delete({ where: { id: ana } });
+    expect(await db.restaurant.count()).toBe(1);
+    expect((await db.restaurant.findFirst())?.userId).toBe(beto);
+  });
+});
+
+describe("Given a place being added and rated", () => {
+  it("when only a name is given, then it is accepted and waits to be visited", async () => {
+    // The HU is explicit: a personal list that demands many fields ends empty.
+    const { POST } = await import("@/app/api/restaurants/route");
+    const res = await POST(post({ name: "Un sitio" }));
+    expect(res.status).toBe(201);
+    const stored = await db.restaurant.findFirst();
+    expect(stored?.status).toBe("pendiente");
+    expect(stored?.city).toBeNull();
+    expect(stored?.rating).toBeNull();
+  });
+
+  it("when the name is missing or blank, then it is refused", async () => {
+    const { POST } = await import("@/app/api/restaurants/route");
+    for (const name of [undefined, "", "   ", 7, null]) {
+      const res = await POST(post({ name }));
+      expect(res.status).toBe(400);
+    }
+    expect(await db.restaurant.count()).toBe(0);
+  });
+
+  it("when the score is outside 1 to 10, then it is refused and nothing is stored", async () => {
+    const { POST } = await import("@/app/api/restaurants/route");
+    for (const rating of [0, 11, -3, "8"]) {
+      expect((await POST(post({ name: "X", rating }))).status).toBe(400);
+    }
+    expect(await db.restaurant.count()).toBe(0);
+  });
+
+  it("when a price range is invented, then it is refused", async () => {
+    const { POST } = await import("@/app/api/restaurants/route");
+    expect((await POST(post({ name: "X", priceRange: "$$$$" }))).status).toBe(400);
+  });
+
+  it("when a place is marked visited, then the visit dates itself", async () => {
+    const mine = await db.restaurant.create({ data: { name: "Mío", userId: ana } });
+    expect(mine.lastVisitAt).toBeNull();
+    const { PATCH } = await import("@/app/api/restaurants/[id]/route");
+    await PATCH(patch({ status: "visitado" }), ctx(mine.id));
+    const after = await db.restaurant.findUnique({ where: { id: mine.id } });
+    expect(after?.lastVisitAt).not.toBeNull();
+  });
+
+  it("when an already-visited place is edited, then the visit date is left alone", async () => {
+    const hace = new Date("2026-01-15T12:00:00Z");
+    const mine = await db.restaurant.create({
+      data: { name: "Mío", userId: ana, status: "visitado", lastVisitAt: hace },
+    });
+    const { PATCH } = await import("@/app/api/restaurants/[id]/route");
+    await PATCH(patch({ rating: 9 }), ctx(mine.id));
+    const after = await db.restaurant.findUnique({ where: { id: mine.id } });
+    expect(after?.lastVisitAt?.toISOString()).toBe(hace.toISOString());
+    expect(after?.rating).toBe(9);
+  });
+
+  it("when a status nobody recognises arrives, then it is stored as somewhere to go", async () => {
+    const { POST } = await import("@/app/api/restaurants/route");
+    await POST(post({ name: "X", status: "DROP TABLE" }));
+    expect((await db.restaurant.findFirst())?.status).toBe("pendiente");
   });
 });

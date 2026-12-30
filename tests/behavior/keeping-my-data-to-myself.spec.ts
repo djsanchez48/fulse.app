@@ -30,7 +30,7 @@ const ALL = filesUnder(SRC).map((path) => ({
 }));
 
 /** Models that belong to one person. */
-const PERSONAL = ["recipe", "collection", "generationDraft", "userProfile", "preferenceEvent", "aiGeneration"];
+const PERSONAL = ["recipe", "collection", "generationDraft", "userProfile", "preferenceEvent", "aiGeneration", "restaurant"];
 /** Models with no owner of their own: they inherit one through the recipe. */
 const THROUGH_RECIPE = ["recipeIngredient", "recipeCollection"];
 /** Operations that can reach many rows at once, which is where a leak is worst. */
@@ -140,7 +140,7 @@ describe("Given the profile that used to be one single row", () => {
       [...schema.matchAll(/model (\w+) \{([\s\S]*?)\n\}/g)].map((m) => [m[1], m[2]]),
     );
 
-    for (const modelo of ["Recipe", "Collection", "UserProfile", "GenerationDraft", "PreferenceEvent", "AiGeneration"]) {
+    for (const modelo of ["Recipe", "Collection", "UserProfile", "GenerationDraft", "PreferenceEvent", "AiGeneration", "Restaurant"]) {
       expect(bloques[modelo], `falta el modelo ${modelo}`).toBeDefined();
       expect(bloques[modelo], `${modelo} no tiene userId`).toMatch(/userId\s+String/);
     }

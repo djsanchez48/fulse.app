@@ -212,4 +212,44 @@ puede evaluar con una lista vacía.
 - Importar desde Google Maps guardados (no hay API pública para listas guardadas).
 - Reservas.
 
-## Estado: Pendiente
+## Estado
+
+**Fase 1: Implementado ✅ — 2026-12-30.** Parte 1 (mover "Mi nevera") y Parte 2
+(sección Restaurantes) están en el código. **Fase 2 ("hacer una versión en
+casa") sigue pendiente**, como dice la HU: no se puede evaluar con una lista
+vacía.
+
+### Lo que cambió respecto a lo escrito aquí
+
+- **El modelo lleva `userId`.** Esta HU se escribió antes de separar los datos
+  por persona. Sin eso, `Restaurant` habría sido la única tabla compartida
+  entre todos. Lleva relación a `User` con `onDelete: Cascade` y tres índices
+  (`userId`, `userId+status`, `userId+city+zone`).
+- **`lastVisitAt` se llena solo** al marcar un lugar como visitado por primera
+  vez. Pedirle la fecha a la persona sería preguntar dos veces por el mismo
+  hecho. Editar un lugar ya visitado no la pisa.
+- **La importación asistida por IA no se construyó todavía.** Depende de que
+  pases tu lista; la HU ya dice que con 5-10 líneas basta para afinar el prompt.
+
+### El RLS, confirmado
+
+Tu nota era exacta: las 10 tablas existentes tienen `relrowsecurity = true` y
+una tabla creada por Prisma nace con RLS apagado. `ALTER TABLE "Restaurant"
+ENABLE ROW LEVEL SECURITY;` va dentro de la misma migración
+(`prisma/manual-migrations/002-restaurantes.sql`), en la misma transacción que
+el `CREATE TABLE`.
+
+### La red de pruebas
+
+- `tests/restaurants-group.test.ts` — 24 unitarios de la lógica pura: agrupar
+  por ciudad y zona, ordenar visitados antes que pendientes, validar la
+  puntuación y el rango de precio, y no perder un lugar que no tiene ciudad.
+- `tests/behavior/two-people-sharing-the-app.spec.ts` — contra Postgres real:
+  que las listas de dos personas no se mezclen, que el id ajeno responda 404,
+  que el cuerpo no pueda imponer un dueño, y que borrar a una persona se lleve
+  sus lugares y nadie más.
+- `tests/behavior/keeping-my-data-to-myself.spec.ts` — `restaurant` entró a la
+  lista de modelos personales que vigila, así que cualquier consulta ancha
+  futura sin dueño la caza.
+
+Verificado con 7 roturas a propósito, las 7 cazadas.
