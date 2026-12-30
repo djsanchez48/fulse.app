@@ -12,6 +12,7 @@ import {
   VISITED, WANT_TO_GO, NO_ZONE,
   type Restaurant,
 } from "@/lib/restaurants/group";
+import { whereLine } from "@/lib/restaurants/maps";
 
 export default function RestaurantsPage() {
   const { t } = useI18n();
@@ -133,6 +134,7 @@ export default function RestaurantsPage() {
 
 function Row({ r, t }: { r: Restaurant; t: (k: string) => string }) {
   const visited = r.status === VISITED;
+  const where = whereLine(r);
   return (
     <li>
       <Link href={`/restaurantes/${r.id}`}
@@ -150,6 +152,14 @@ function Row({ r, t }: { r: Restaurant; t: (k: string) => string }) {
             {[r.cuisine, r.priceRange, visited ? t("rest.visited") : t("rest.want_to_go")]
               .filter(Boolean).join(" · ")}
           </span>
+          {/* Where it is. The list is read to decide where to go out, and the
+              line above only ever answered what there is to eat. */}
+          {where && (
+            <span className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate">{where}</span>
+            </span>
+          )}
         </span>
       </Link>
     </li>

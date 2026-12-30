@@ -3,12 +3,14 @@
 import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, Loader2, Trash2, ExternalLink, Check } from "lucide-react";
+import { ChevronLeft, Loader2, Trash2, ExternalLink, Check, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n-context";
 import { apiErrorKey } from "@/lib/api-error";
 import { VISITED, WANT_TO_GO, PRICE_RANGES, isValidRating } from "@/lib/restaurants/group";
+import { applyCapture, FIELD_LABEL_KEY } from "@/lib/restaurants/capture";
+import { mapsLinkFor } from "@/lib/restaurants/maps";
 
 interface Full {
   id: string; name: string; city: string | null; zone: string | null;
@@ -26,6 +28,9 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [capture, setCapture] = useState("");
+  const [capturing, setCapturing] = useState(false);
+  const [captureNote, setCaptureNote] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +72,43 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
     }
   }
 
+  /**
+   * One dictated sentence into the boxes. It saves nothing: it fills the form
+   * and leaves Guardar to the person, and it never writes over a field that
+   * already has something in it — what it decided to leave alone is listed.
+   */
+  async function runCapture() {
+    if (!r || !capture.trim()) return;
+    setCapturing(true);
+    setCaptureNote(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/ai/parse-restaurant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: r.name, text: capture }),
+      });
+      if (!res.ok) { setError(t(apiErrorKey(await res.json()))); return; }
+
+      const { next, ignored, filled } = applyCapture(r, await res.json());
+      setR(next);
+      setSaved(false);
+
+      if (filled.length === 0 && ignored.length === 0) {
+        setCaptureNote(t("rest.capture_nothing"));
+        return;
+      }
+      setCapture("");
+      setCaptureNote(
+        ignored.length === 0
+          ? t("rest.capture_done")
+          : `${t("rest.capture_kept")}: ${ignored.map((f) => t(FIELD_LABEL_KEY[f])).join(", ")}`,
+      );
+    } finally {
+      setCapturing(false);
+    }
+  }
+
   async function remove() {
     if (!confirm(t("rest.delete_confirm"))) return;
     const res = await fetch(`/api/restaurants/${id}`, { method: "DELETE" });
@@ -87,12 +129,38 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
   }
 
   const visited = r.status === VISITED;
+  const mapsLink = mapsLinkFor(r);
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-24">
       <Link href="/restaurantes" className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-700 dark:text-zinc-400">
         <ChevronLeft className="h-4 w-4" />{t("rest.back")}
       </Link>
+
+      {/* Nine fields is a chore, and a chore is how a list dies. Say it once,
+          out loud if you like — the keyboard's own microphone types in here —
+          and the boxes below fill themselves. */}
+      <div className="mb-5 rounded-2xl border border-line bg-surface p-3">
+        <textarea
+          value={capture}
+          onChange={(e) => setCapture(e.target.value)}
+          placeholder={t("rest.capture_hint")}
+          className="w-full min-h-16 resize-none bg-transparent text-sm placeholder:text-zinc-400 focus:outline-none"
+        />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-zinc-400">{t("rest.capture_note")}</span>
+          <Button type="button" variant="outline" onClick={runCapture}
+            disabled={!capture.trim() || capturing} className="h-9 shrink-0 text-xs">
+            {capturing
+              ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("rest.capture_working")}</>
+              : <><Sparkles className="h-3.5 w-3.5" />{t("rest.capture_button")}</>}
+          </Button>
+        </div>
+      </div>
+
+      {captureNote && (
+        <p className="mb-4 rounded-lg bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">{captureNote}</p>
+      )}
 
       <div className="space-y-4">
         <Field label={t("rest.name")}>
@@ -142,21 +210,24 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
           <Input value={r.favoriteDish ?? ""} onChange={(e) => set("favoriteDish", e.target.value)} />
         </Field>
 
+        <Field label={t("rest.address")}>
+          <Input value={r.address ?? ""} onChange={(e) => set("address", e.target.value)} />
+        </Field>
+
+        {/* The address is enough to open the map — no key, no geocoder, no
+            bill. The field below stays for a link of your own, which wins. */}
         <Field label={t("rest.maps_url")}>
           <div className="flex gap-2">
-            <Input value={r.mapsUrl ?? ""} onChange={(e) => set("mapsUrl", e.target.value)} inputMode="url" />
-            {r.mapsUrl && (
+            <Input value={r.mapsUrl ?? ""} onChange={(e) => set("mapsUrl", e.target.value)}
+              inputMode="url" placeholder={t("rest.maps_url_hint")} />
+            {mapsLink && (
               <Button asChild variant="outline" size="icon" className="h-11 w-11 shrink-0">
-                <a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" aria-label={t("rest.open_maps")}>
+                <a href={mapsLink} target="_blank" rel="noopener noreferrer" aria-label={t("rest.open_maps")}>
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </Button>
             )}
           </div>
-        </Field>
-
-        <Field label={t("rest.address")}>
-          <Input value={r.address ?? ""} onChange={(e) => set("address", e.target.value)} />
         </Field>
 
         <Field label={t("rest.notes")}>

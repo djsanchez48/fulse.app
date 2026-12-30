@@ -17,6 +17,12 @@ export interface Restaurant {
   status: string;
   rating: number | null;
   priceRange: string | null;
+  /**
+   * Optional because the grouping rules never needed it and two dozen tests
+   * build this shape by hand. The list reads it to answer "where is this?",
+   * which turned out to be the question people actually open the list with.
+   */
+  address?: string | null;
 }
 
 /** Only these two mean anything; anything else is stored as "want to go". */

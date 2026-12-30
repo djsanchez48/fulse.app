@@ -55,3 +55,35 @@ export type GeneratedRecipe = z.infer<typeof generatedRecipeSchema>;
 export type ParsedRecipe = z.infer<typeof parsedRecipeSchema>;
 export type ParsedRecipeResult = z.infer<typeof parsedRecipeResultSchema>;
 export type RecipeIngredient = z.infer<typeof recipeIngredientSchema>;
+
+/**
+ * One dictated sentence about a restaurant, read into the fields of the form.
+ *
+ * Every field `.catch(null)`s: a model that answers a number where a street was
+ * expected should cost that one field, not the whole dictation. Null is the
+ * honest answer here far more often than it is for a recipe — most sentences
+ * do not mention a price range or an address.
+ */
+const captureText = z.string().trim().nullish().catch(null);
+
+export const parsedRestaurantSchema = z.object({
+  city: captureText,
+  zone: captureText,
+  cuisine: captureText,
+  favoriteDish: captureText,
+  priceRange: captureText,
+  address: captureText,
+  notes: captureText,
+  status: captureText,
+  rating: z
+    .preprocess((raw) => {
+      if (typeof raw === "string" && raw.trim() !== "") {
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) ? parsed : null;
+      }
+      return raw === undefined ? null : raw;
+    }, z.number().finite().nullable())
+    .catch(null),
+});
+
+export type ParsedRestaurant = z.infer<typeof parsedRestaurantSchema>;

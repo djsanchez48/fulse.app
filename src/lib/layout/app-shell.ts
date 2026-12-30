@@ -12,8 +12,19 @@ export const SHELL_CLASS = "min-h-dvh flex flex-col";
  * column so a page can ask to fill the space with `flex-1`: a percentage height
  * does not resolve against a parent stretched by flex, which left the sign-in
  * card pinned to the top instead of centred.
+ *
+ * `grow shrink-0` and NOT `flex-1`, and the difference is the bug David hit on
+ * his iPhone: `flex-1` is `flex: 1 1 0%`, which tells the browser the natural
+ * height of this box is zero and the rest is free space it may hand out. The
+ * spec then protects it with `min-height: auto`, so Chromium grows it past the
+ * viewport and everything is fine — but on the installed app the box came out
+ * the height of the gap between the bars, the page inside overflowed it, and
+ * the navigation was left painted across the middle of the restaurant form
+ * with "Guardar" below it. `grow` keeps `flex-basis: auto` (natural height =
+ * what is inside), `shrink-0` forbids squashing it, and the bar has nowhere to
+ * land but after the content. See docs/HU-barra-navegacion-ios.md.
  */
-export const CONTENT_CLASS = "flex flex-1 flex-col";
+export const CONTENT_CLASS = "flex grow shrink-0 flex-col";
 
 /**
  * Both bars are `sticky`, never `fixed`. That is the whole fix: on the app

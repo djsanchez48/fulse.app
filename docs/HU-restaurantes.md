@@ -253,3 +253,101 @@ el `CREATE TABLE`.
   futura sin dueño la caza.
 
 Verificado con 7 roturas a propósito, las 7 cazadas.
+
+---
+
+# Fase 1.5 — Que llenar un lugar no sea un trabajo (2026-12-30)
+
+**Estado: Implementado ✅**
+
+David usó la Fase 1 el mismo día y volvió con tres cosas. Esta fase son esas tres.
+
+## 1. La fila no dice dónde queda
+
+> "cuando le doy a restaurantes, me gustaría que esté el nombre, el quiero ir o visitado,
+> pero que también tuviese la dirección en ese chip. Porque […] es algo que me va a permitir
+> a mí realmente saber dónde es para poder definir un poco hacia dónde quiero ir."
+
+La fila mostraba `cocina · precio · estado`. Eso sirve para elegir **qué** comer, no para
+decidir **hacia dónde** salir, que es la pregunta real cuando uno abre la lista.
+
+Cambio: la fila gana una tercera línea con la dirección, con el pin al lado. Si el lugar no
+tiene dirección, cae a `zona, ciudad`. Si no tiene ninguna de las tres, la línea no aparece
+—una fila vacía es peor que una fila corta—. La línea de siempre (`cocina · precio · estado`)
+se queda donde estaba.
+
+## 2. Llenar la ficha a mano es el trabajo que mata la lista
+
+> "parece muy como no tan chévere tener que poner toda la información después de agregarlo,
+> como la ciudad, la zona, el tipo de cocina, que pedir, el link de los mapas."
+
+Tiene razón y es el riesgo que la Fase 1 ya se había puesto por escrito: *"Only the name. If
+adding a place is work, the list dies."* Agregar quedó barato; **editar** quedó caro. Son
+nueve campos.
+
+Cambio: arriba de la ficha hay una caja de texto libre, **Contame del lugar**, y un botón
+**Completar**. Se escribe o se dicta de corrido —"Mimo's, en el Poblado, Medellín, pizza
+napolitana, hay que pedir la de burrata, como $$"— y DeepSeek reparte eso en los campos.
+No guarda nada: **llena el formulario y uno revisa y le da Guardar.** Nada entra a la base
+sin que lo veas, igual que lo pedido para la importación.
+
+Nunca pisa un campo que ya tiene algo. Si la ciudad ya dice "Medellín" y el texto dice otra,
+gana lo que ya estaba escrito; lo que llegó nuevo se lista debajo como aviso.
+
+### Sobre el micrófono dentro de la app
+
+David pidió un botón de micrófono al lado del campo. **No se puso, a propósito**, y la razón
+es la misma que tumbó el share target: *no funciona en su teléfono*. La Web Speech API
+(`webkitSpeechRecognition`) existe en Safari pero en una PWA instalada en la pantalla de
+inicio arranca el micrófono y **nunca dispara `onresult`** — falla en silencio, sin `onerror`
+ni `onend`, que es la peor forma de fallar. Está reportado en WebKit (bug 321436) y sigue
+abierto; hay reportes cruzados de que en iOS 26.6–27.2 a veces sí responde, lo que lo hace
+todavía menos confiable que si no existiera.
+
+Lo que sí funciona en su teléfono, hoy, sin pedir permisos ni escribir código: **la tecla de
+micrófono del teclado de iOS**. La caja de texto libre es exactamente el lugar donde esa
+tecla rinde. El placeholder lo dice.
+
+## 3. El link de Maps no necesita ningún servicio
+
+> "el link de Maps, no podríamos buscar un servicio barato o free que me pueda hacer como la
+> ubicación de la dirección."
+
+No hace falta ninguno, ni gratis ni pago. Google Maps acepta una búsqueda por URL
+(`/maps/search/?api=1&query=…`) sin API key, sin geocodificar nada y sin cuota. Con el nombre
+y la dirección (o la ciudad) alcanza para caer en el lugar, y en el iPhone abre la app de
+Google Maps si está instalada.
+
+Cambio: **el botón de abrir en Maps aparece con que haya dirección o ciudad.** El campo
+"Link de Maps" se queda para cuando uno pegue un link propio, y ese gana siempre. Un enlace
+derivado no se guarda en la base: se calcula al mostrarlo, así que si cambia la dirección el
+link cambia solo y no queda un link viejo mintiendo.
+
+## 4. El bug: la barra partiendo el formulario
+
+Pantallazo de David, 18:13: la navegación inferior pintada **en la mitad** de la ficha de
+restaurante, encima del campo Notas, con "Guardar" y "Borrar lugar" apareciendo **debajo**
+de ella.
+
+Causa: `CONTENT_CLASS` era `flex flex-1 flex-col`, y `flex-1` es `flex: 1 1 0%` — le dice al
+navegador que la altura natural de `<main>` es cero y que el resto es espacio libre para
+repartir. La especificación lo salva con `min-height: auto`, y por eso Chromium lo estira
+sin chistar (medido: `main` creció a 1312 px en una pantalla de 812). En el WebKit de su
+iPhone no lo salvó: `main` quedó del alto del hueco entre las barras, el formulario se
+desbordó por debajo, y la barra —que es `sticky bottom-0` y por lo tanto se detiene al final
+de su contenedor— se quedó clavada en mitad del contenido desbordado.
+
+Arreglo: `flex grow shrink-0 flex-col`. `grow` mantiene `flex-basis: auto` (la altura natural
+vuelve a ser lo que hay adentro), `shrink-0` prohíbe aplastarlo. La barra ya no tiene dónde
+pararse salvo después del contenido.
+
+**Honestidad sobre esto:** no pude reproducirlo en un navegador de escritorio —en Chromium
+el layout siempre fue correcto, antes y después—, así que lo que verifiqué es que la regla
+CSS nueva es la correcta y que no rompe nada. La prueba de verdad es tu teléfono.
+
+## Lo que esta fase NO hace
+
+- No geocodifica: no hay latitud ni longitud, ni "lugares cerca de mí". Para eso sí haría
+  falta un servicio.
+- No autocompleta el nombre contra una base de lugares reales (eso es Google Places, y cobra).
+- No hay micrófono propio de la app, por lo dicho arriba.
