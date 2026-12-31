@@ -41,6 +41,8 @@ vi.mock("@/lib/auth/current-user", () => ({
 
 import { POST } from "@/app/api/ai/parse-new-restaurant/route";
 import { fieldsForCreate, looksLikeASentence } from "@/lib/restaurants/quick-add";
+import { applyCapture } from "@/lib/restaurants/capture";
+import { cityShareText } from "@/lib/restaurants/share-list";
 import { translations } from "../../src/lib/i18n";
 
 const ME = "u_david";
@@ -179,6 +181,67 @@ describe("Given the words the list puts on screen", () => {
   it("when any of them is shown, then it exists in both languages", () => {
     for (const key of ["rest.add_dictate_hint", "rest.undo", "rest.add_placeholder",
                        "api_error.place_name_not_heard"]) {
+      expect(translations.es, key).toHaveProperty(key);
+      expect(translations.en, key).toHaveProperty(key);
+    }
+  });
+});
+
+/**
+ * He added his first place by voice and sent a screenshot of the result:
+ *
+ *   "En colombia la direcciónes son números podrias ponerlo en numeros"
+ *
+ * The list said "sesenta y cuatro con cuarta", which is not an address anyone
+ * can follow. See docs/HU-restaurantes.md, "Fase 1.8".
+ */
+describe("Given an address said out loud, which here is a number", () => {
+  it("when he adds a place saying 'sesenta y cuatro con cuarta', then it is stored as 64 con 4", () => {
+    const place = fieldsForCreate(answer({ address: "sesenta y cuatro con cuarta" }) as never);
+
+    expect(place?.address).toBe("64 con 4");
+  });
+
+  it("when he dictates into a place that already exists, then the address is numbers there too", () => {
+    const form = {
+      city: null, zone: null, cuisine: null, favoriteDish: null,
+      priceRange: null, address: null, notes: null,
+      status: "pendiente", rating: null as number | null,
+    };
+
+    const { next } = applyCapture(form, { address: "calle setenta y dos con carrera once" });
+
+    expect(next.address).toBe("calle 72 con carrera 11");
+  });
+
+  it("when the address was already written in digits, then nothing is touched", () => {
+    const place = fieldsForCreate(answer({ address: "Calle 64 #4-21" }) as never);
+
+    expect(place?.address).toBe("Calle 64 #4-21");
+  });
+});
+
+/**
+ * And the second thing he asked for in the same message:
+ *
+ *   "me gustaría poder compartir la lista de restaurantes por ciudad"
+ */
+describe("Given a friend asking where to eat in Bogotá", () => {
+  it("when he shares that city, then the message carries the places with their addresses", () => {
+    const text = cityShareText(
+      "Bogotá",
+      [{ name: "Same Same", address: "64 con 4", status: "pendiente" }],
+      { heading: "Restaurantes en", headingNoCity: "Restaurantes",
+        visited: "Visitado", wantToGo: "Quiero ir", dish: "pedir" },
+    );
+
+    expect(text).toContain("Restaurantes en Bogotá");
+    expect(text).toContain("64 con 4");
+  });
+
+  it("when the words of that message are shown, then they exist in both languages", () => {
+    for (const key of ["rest.share_city", "rest.share_heading", "rest.share_dish",
+                       "rest.share_copied", "rest.share_failed"]) {
       expect(translations.es, key).toHaveProperty(key);
       expect(translations.en, key).toHaveProperty(key);
     }

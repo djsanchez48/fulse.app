@@ -18,6 +18,9 @@ const FIELD_RULES = `- Si un dato no está en el texto, déjalo en null. Null es
 - NO adivines la ciudad a partir de la zona ni al revés. Si dice "El Poblado" y no dice
   "Medellín", la ciudad es null.
 - NO inventes direcciones ni números de calle. Si el texto no da una dirección, es null.
+- En Colombia las direcciones son NÚMEROS: escribilas con dígitos, nunca en letras.
+  "calle sesenta y cuatro con carrera cuarta" → "Calle 64 con Carrera 4".
+  "sesenta y cuatro con cuarta" → "64 con 4". "diez a veintidós" → "10a-22".
 - "zone" es el barrio o la zona dentro de la ciudad (El Poblado, Zona G, Chapinero, Polanco).
 - "cuisine" es el tipo de comida en una o dos palabras, en minúscula (italiana, sushi,
   parrilla, pizza, peruana).

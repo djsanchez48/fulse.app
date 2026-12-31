@@ -499,3 +499,73 @@ Probado contra el modelo de verdad, tres frases:
 - No agrega un campo de dirección a la fila de agregar: la dirección entra dictada o dentro
   de la ficha. Un formulario de varios campos en la lista es justo lo que esta fase vino a
   quitar.
+
+---
+
+# Fase 1.8 — Direcciones en números, y la lista se comparte (2026-12-31)
+
+**Estado: Implementado ✅**
+
+## Lo que pasó
+
+David agregó su primer lugar hablando —Same Same, en Bogotá— y mandó el pantallazo. Funcionó:
+nombre, ciudad, estado y dirección, todo desde una frase. Pero la dirección decía
+**"sesenta y cuatro con cuarta"**.
+
+> "En colombia la direcciónes son números podrias ponerlo en numeros"
+> "me gustaría poder compartir la lista de restaurantes por ciudad"
+
+Tiene razón: una dirección en letras no sirve para llegar a ningún lado. Nadie escribe
+"sesenta y cuatro con cuarta" en Maps.
+
+## Direcciones en números, por dos caminos
+
+**En el prompt.** Una regla nueva, compartida por los dos prompts: *"En Colombia las
+direcciones son NÚMEROS: escribilas con dígitos, nunca en letras"*, con ejemplos. Probado
+con la frase de él: ahora devuelve `"address": "64 con 4"`.
+
+**Y en el código, como red.** `addressToDigits()` convierte números en palabras a dígitos:
+entiende unidades, decenas ("sesenta y cuatro" → 64), centenas ("ciento cuarenta y dos" →
+142), los teens, y los ordinales con los que se nombran las carreras ("cuarta" → 4,
+"séptima" → 7). Funciona sin tildes, respeta la puntuación y las mayúsculas alrededor, y
+**no hace nada si ya son dígitos**. Se aplica tanto al crear por voz como al dictar dentro
+de una ficha.
+
+Dos cosas que decidió no tocar, y tienen test:
+
+- **"un" y "una" no son números acá.** "a una cuadra del parque" no es "a 1 cuadra". No
+  están en la tabla.
+- **"primero de mayo" se queda como está.** Es el nombre de la avenida, no su número. Un
+  ordinal seguido de "de" no se convierte.
+
+Las dos capas se complementan en vez de pelearse: si el modelo ya escribió dígitos, la
+función no encuentra nada que convertir.
+
+## Compartir por ciudad
+
+Cada ciudad de la lista tiene ahora su botón **Compartir**. Arma un texto plano:
+
+```
+Restaurantes en Bogotá
+
+• Same Same — 64 con 4 — tailandesa — Quiero ir
+• Carmen — El Poblado, Medellín — italiana $$ — Visitado 9/10 — pedir: pizza de burrata
+```
+
+Usa la hoja de compartir del teléfono si existe, y si no copia al portapapeles.
+
+**Por qué texto plano y no un link:** lo va a leer alguien en WhatsApp que no tiene la app y
+no la va a instalar. Un link obligaría a publicar la lista en algún lado y a decidir quién
+puede verla; un texto se lee y ya. Si algún día quiere una lista pública con link, eso es
+otra cosa y se decide aparte.
+
+La calificación sólo aparece en los visitados — un 9/10 al lado de un "quiero ir" es ruido,
+porque todavía no fue.
+
+## Lo que esta fase NO hace
+
+- No corrige las direcciones que ya estaban guardadas en letras. La de Same Same hay que
+  arreglarla a mano, o volver a dictarla.
+- No convierte números fuera del campo de dirección: el nombre de un lugar que se llame
+  "Las Once" sigue siendo "Las Once".
+- No comparte la lista entera de todas las ciudades en un solo mensaje, ni comparte un link.

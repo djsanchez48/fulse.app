@@ -1,5 +1,6 @@
 import { VISITED, isValidRating, isValidPriceRange } from "./group";
 import { whereLine } from "./maps";
+import { addressToDigits } from "./address";
 import type { ParsedNewRestaurant } from "@/types/schemas";
 
 /**
@@ -57,7 +58,8 @@ export function fieldsForCreate(parsed: ParsedNewRestaurant): NewPlace | null {
     cuisine: clean(parsed.cuisine),
     favoriteDish: clean(parsed.favoriteDish),
     priceRange: isValidPriceRange(clean(parsed.priceRange)) ? clean(parsed.priceRange) : null,
-    address: clean(parsed.address),
+    // An address said out loud is words; here it is numbers.
+    address: addressToDigits(parsed.address),
     notes: clean(parsed.notes),
     // Lower-cased on the way in: the model writes "Visitado" as often as not,
     // and the status the API accepts is an exact match by design.

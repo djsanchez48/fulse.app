@@ -13,6 +13,7 @@ import {
   isValidPriceRange,
   normaliseStatus,
 } from "./group";
+import { addressToDigits } from "./address";
 
 /** What the model is allowed to hand back. Everything optional, everything doubtful. */
 export interface Capture {
@@ -98,9 +99,11 @@ export function applyCapture<T extends Fillable>(
   const filled: string[] = [];
 
   for (const field of TEXT_FIELDS) {
-    const value = clean(capture[field as TextField]);
+    let value = clean(capture[field as TextField]);
     if (value === "") continue;
     if (field === "priceRange" && !isValidPriceRange(value)) continue;
+    // Here an address is a number, and a dictation is words.
+    if (field === "address") value = addressToDigits(value) ?? value;
 
     if (isEmpty(form[field])) {
       next[field] = value as T[TextField];

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Search, Plus, Loader2, Star, MapPin } from "lucide-react";
+import { Search, Plus, Loader2, Star, MapPin, Share2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n-context";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/restaurants/group";
 import { whereLine } from "@/lib/restaurants/maps";
 import { looksLikeASentence, fieldsForCreate, summaryOf, type NewPlace } from "@/lib/restaurants/quick-add";
+import { cityShareText } from "@/lib/restaurants/share-list";
 import { useDictation } from "@/lib/audio/use-dictation";
 import { MicButton } from "@/components/ui/mic-button";
 
@@ -28,6 +29,7 @@ export default function RestaurantsPage() {
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<{ id: string; summary: string } | null>(null);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -97,6 +99,39 @@ export default function RestaurantsPage() {
   // Declared after `create`, because that is what the microphone feeds.
   const mic = useDictation((heard) => create(heard));
 
+  /**
+   * One city's list as text, for someone who does not have the app.
+   *
+   * The share sheet when the phone has one, the clipboard when it does not.
+   */
+  async function shareCity(city: string | null, places: Restaurant[]) {
+    const text = cityShareText(city, places, {
+      heading: t("rest.share_heading"),
+      headingNoCity: t("rest.title"),
+      visited: t("rest.visited"),
+      wantToGo: t("rest.want_to_go"),
+      dish: t("rest.share_dish"),
+    });
+    if (!text) return;
+
+    setShareMsg(null);
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (e) {
+        // Dismissing the native sheet is not an error.
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareMsg(t("rest.share_copied"));
+    } catch {
+      setShareMsg(t("rest.share_failed"));
+    }
+  }
+
   /** The way back out of a place that was created from something misheard. */
   async function undo(id: string) {
     setAdded(null);
@@ -135,6 +170,10 @@ export default function RestaurantsPage() {
         <p className="mb-4 rounded-lg bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">
           {t(mic.noteKey)}
         </p>
+      )}
+
+      {shareMsg && (
+        <p className="mb-4 rounded-lg bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">{shareMsg}</p>
       )}
 
       {added && (
@@ -184,9 +223,19 @@ export default function RestaurantsPage() {
         <div className="space-y-6">
           {groups.map((city) => (
             <section key={city.city || "__sin__"}>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                {city.city || t("rest.no_city")}
-              </h2>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                  {city.city || t("rest.no_city")}
+                </h2>
+                {/* Sharing is by city because that is the question being
+                    asked: where do we eat in Bogota tonight? */}
+                <button type="button" aria-label={t("rest.share_city")}
+                  onClick={() => shareCity(city.city, city.zones.flatMap((z) => z.restaurants))}
+                  className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs text-zinc-400 hover:bg-surface-2 hover:text-zinc-600 dark:hover:text-zinc-300">
+                  <Share2 className="h-3.5 w-3.5" />
+                  {t("rest.share_city")}
+                </button>
+              </div>
               <div className="space-y-4">
                 {city.zones.map((zone) => (
                   <div key={zone.zone || "__sin__"}>
