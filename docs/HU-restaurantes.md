@@ -351,3 +351,81 @@ CSS nueva es la correcta y que no rompe nada. La prueba de verdad es tu teléfon
   falta un servicio.
 - No autocompleta el nombre contra una base de lugares reales (eso es Google Places, y cobra).
 - No hay micrófono propio de la app, por lo dicho arriba.
+
+---
+
+# Fase 1.6 — El micrófono, ahora que sí se puede (2026-12-31)
+
+**Estado: Implementado ✅**
+
+## Lo que pasó
+
+En la Fase 1.5 le dije a David que no iba a poner un micrófono dentro de la app, y la razón
+era buena: la Web Speech API (`webkitSpeechRecognition`) no funciona en una PWA instalada en
+iOS — arma el micrófono y nunca dispara el resultado, sin error y sin `onend`
+([WebKit 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). La salida fue la caja de
+texto libre dictada con la tecla de micrófono del teclado.
+
+No le gustó, y lo dijo dos veces: *"como que no me gusta"*, *"debería poder por ejemplo de un
+texto de dictate llenar los campos"*. Y después hizo la pregunta que cambió la respuesta:
+*"¿deepseek tiene voz?"*
+
+Sí tiene. DeepSeek publicó un endpoint de reconocimiento de voz:
+`POST https://api.deepseek.com/v1/tools/asr`, con español entre los 21 idiomas soportados,
+a **US$0,058 la hora de audio** (precio promocional; lista US$0,116). Eso cambia el problema
+por completo: el que fallaba era *el reconocedor del navegador*, no la grabación. Grabar
+audio en una PWA instalada sí funciona (`getUserMedia` anda en apps de pantalla de inicio
+desde iOS 13.4). Así que la app graba, manda el audio a DeepSeek y recibe el texto.
+
+**La lección, anotada:** "la API del navegador no sirve" no es lo mismo que "no se puede".
+La primera respuesta cerró la puerta una capa más arriba de donde estaba el problema.
+
+## Cómo funciona
+
+1. Botón de micrófono a la izquierda de **Completar**, en la misma caja de captura —
+   exactamente donde David lo pidió.
+2. Al tocarlo: `getUserMedia`, y un `AudioContext` que va guardando el PCM crudo. Se graban
+   como máximo **90 segundos** y el botón muestra el contador.
+3. Al tocarlo de nuevo: el audio se baja a 16 kHz mono y se arma un **WAV de 16 bits**
+   en el teléfono (DeepSeek sólo acepta WAV PCM 16-bit u Ogg Opus, y el `MediaRecorder` de
+   Safari entrega MP4/AAC, que no sirve).
+4. El WAV va a `POST /api/ai/transcribe`, que lo manda a DeepSeek y devuelve el texto.
+5. El texto **entra en la caja**, no en los campos: queda a la vista, editable, y de ahí
+   sigue el camino de la Fase 1.5 (`/api/ai/parse-restaurant` → `applyCapture`), que se
+   dispara solo. Lo dictado se puede corregir antes de que toque un campo, y sigue sin
+   guardarse nada hasta Guardar.
+
+## Por qué 90 segundos y no 120
+
+DeepSeek acepta hasta 120 s y 8 MiB. El límite real es otro: una función serverless de
+Vercel recibe como máximo ~4,5 MB de cuerpo. Un WAV de 16 kHz mono pesa 32 KB/s, o sea
+120 s ≈ 3,8 MB — pasa raspando. A 90 s son 2,9 MB, con margen. Para contar un restaurante
+sobran.
+
+## Lo que cuesta
+
+Un minuto de audio es **US$0,001**. Cada transcripción queda anotada en `AiGeneration`,
+igual que las demás llamadas pagas, así que el tope mensual la cuenta y el contador de
+Ajustes la muestra.
+
+## Lo que puede salir mal, y qué hace la app
+
+- **El permiso de micrófono no se queda pegado en iOS.** El sistema vuelve a preguntar en
+  cada arranque de la PWA ([WebKit 327237](https://bugs.webkit.org/show_bug.cgi?id=327237),
+  abierto). No hay nada que hacer del lado de la app: se pregunta y listo.
+- **Si el permiso se niega o el navegador no sabe grabar**, el botón desaparece y la caja de
+  texto sigue estando. La tecla de micrófono del teclado sigue siendo un camino válido.
+- **Si DeepSeek falla o el audio sale vacío**, se muestra el error y lo grabado se descarta;
+  los campos no se tocan.
+
+**Honestidad sobre esto:** la grabación y el WAV los verifiqué con tests y en el navegador de
+escritorio; el camino iOS instalado → micrófono → permiso no se puede probar desde acá.
+Esa parte la estrena su teléfono.
+
+## Lo que esta fase NO hace
+
+- No transcribe en vivo mientras hablás (DeepSeek no hace streaming): grabás, parás, y llega
+  el texto.
+- No graba más de 90 segundos seguidos.
+- No manda el audio a ningún lado más que a DeepSeek, y no lo guarda: vive en memoria del
+  teléfono hasta que vuelve el texto.
