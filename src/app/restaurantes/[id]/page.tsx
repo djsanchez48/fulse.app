@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef, useSyncExternalStore, use } from "react";
+import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, Loader2, Trash2, ExternalLink, Check, Sparkles, Mic, Square } from "lucide-react";
+import { ChevronLeft, Loader2, Trash2, ExternalLink, Check, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n-context";
@@ -11,7 +11,8 @@ import { apiErrorKey } from "@/lib/api-error";
 import { VISITED, WANT_TO_GO, PRICE_RANGES, isValidRating } from "@/lib/restaurants/group";
 import { applyCapture, FIELD_LABEL_KEY } from "@/lib/restaurants/capture";
 import { mapsLinkFor } from "@/lib/restaurants/maps";
-import { canRecord, startRecording, type Recorder } from "@/lib/audio/recorder";
+import { useDictation } from "@/lib/audio/use-dictation";
+import { MicButton } from "@/components/ui/mic-button";
 
 interface Full {
   id: string; name: string; city: string | null; zone: string | null;
@@ -19,9 +20,6 @@ interface Full {
   favoriteDish: string | null; priceRange: string | null; address: string | null;
   mapsUrl: string | null; notes: string | null; lastVisitAt: string | null;
 }
-
-/** The microphone does not come and go while the page is open. */
-const subscribeNever = () => () => {};
 
 export default function RestaurantDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -35,25 +33,13 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
   const [capture, setCapture] = useState("");
   const [capturing, setCapturing] = useState(false);
   const [captureNote, setCaptureNote] = useState<string | null>(null);
-  const [recording, setRecording] = useState(false);
-  const [recSeconds, setRecSeconds] = useState(0);
-  const [transcribing, setTranscribing] = useState(false);
-  const recorder = useRef<Recorder | null>(null);
-
-  // Whether there is a microphone to offer is a question only the client can
-  // answer, and the server renders `false` so the button is not there to flash
-  // and disappear.
-  const micAvailable = useSyncExternalStore(subscribeNever, canRecord, () => false);
-
-  // The counter, and the promise that the microphone closes if this page goes
-  // away while it is open.
-  useEffect(() => {
-    if (!recording) return;
-    const tick = setInterval(() => setRecSeconds(recorder.current?.elapsed() ?? 0), 250);
-    return () => clearInterval(tick);
-  }, [recording]);
-
-  useEffect(() => () => recorder.current?.cancel(), []);
+  // What the microphone hears is added to the box rather than replacing it:
+  // dictating twice is how you remember the thing you forgot.
+  const mic = useDictation(async (heard) => {
+    const merged = capture.trim() ? `${capture.trim()} ${heard}` : heard;
+    setCapture(merged);
+    await runCapture(merged);
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -132,59 +118,6 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
     }
   }
 
-  /**
-   * The microphone he asked for. Nothing is recognised in the browser — the
-   * phone records, the server transcribes, and the words land in the box above
-   * the fields so they can be read and fixed before they fill anything.
-   */
-  async function startMic() {
-    if (recording || transcribing) return;
-    setError(null);
-    setCaptureNote(null);
-    try {
-      recorder.current = await startRecording(() => {
-        setCaptureNote(t("rest.dictate_limit"));
-        void stopMic();
-      });
-      setRecSeconds(0);
-      setRecording(true);
-    } catch {
-      // Denied, or no microphone on this device. Saying so is better than a
-      // button that looks armed and hears nothing.
-      setCaptureNote(t("rest.dictate_denied"));
-    }
-  }
-
-  async function stopMic() {
-    const open = recorder.current;
-    if (!open) return;
-    recorder.current = null;
-    setRecording(false);
-
-    const heard = open.finish();
-    if (!heard.audible) {
-      setCaptureNote(t("rest.dictate_silent"));
-      return;
-    }
-
-    setTranscribing(true);
-    try {
-      const form = new FormData();
-      form.append("file", heard.blob, "speech.wav");
-      const res = await fetch("/api/ai/transcribe", { method: "POST", body: form });
-      if (!res.ok) { setError(t(apiErrorKey(await res.json()))); return; }
-
-      const { text } = (await res.json()) as { text: string };
-      // Added to what is already written rather than replacing it: dictating
-      // twice is how you remember the thing you forgot.
-      const merged = capture.trim() ? `${capture.trim()} ${text}` : text;
-      setCapture(merged);
-      await runCapture(merged);
-    } finally {
-      setTranscribing(false);
-    }
-  }
-
   async function remove() {
     if (!confirm(t("rest.delete_confirm"))) return;
     const res = await fetch(`/api/restaurants/${id}`, { method: "DELETE" });
@@ -225,24 +158,12 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
         />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-zinc-400">
-            {micAvailable ? t("rest.capture_note_mic") : t("rest.capture_note")}
+            {mic.available ? t("rest.capture_note_mic") : t("rest.capture_note")}
           </span>
           <div className="flex shrink-0 items-center gap-2">
-            {micAvailable && (
-              <Button type="button" variant={recording ? "default" : "outline"}
-                onClick={recording ? stopMic : startMic}
-                disabled={capturing || transcribing}
-                aria-label={recording ? t("rest.dictate_stop") : t("rest.dictate")}
-                className={`h-9 shrink-0 text-xs ${recording ? "bg-red-600 text-white hover:bg-red-700" : ""}`}>
-                {transcribing
-                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("rest.dictate_working")}</>
-                  : recording
-                    ? <><Square className="h-3.5 w-3.5 fill-current" />{formatSeconds(recSeconds)}</>
-                    : <Mic className="h-4 w-4" />}
-              </Button>
-            )}
+            <MicButton mic={mic} disabled={capturing} />
             <Button type="button" variant="outline" onClick={() => runCapture()}
-              disabled={!capture.trim() || capturing || recording || transcribing}
+              disabled={!capture.trim() || capturing || mic.busy}
               className="h-9 shrink-0 text-xs">
               {capturing
                 ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("rest.capture_working")}</>
@@ -252,8 +173,8 @@ export default function RestaurantDetail({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      {captureNote && (
-        <p className="mb-4 rounded-lg bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">{captureNote}</p>
+      {(mic.noteKey || captureNote) && (
+        <p className="mb-4 rounded-lg bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">{mic.noteKey ? t(mic.noteKey) : captureNote}</p>
       )}
 
       <div className="space-y-4">
@@ -371,10 +292,4 @@ function Toggle({ active, onClick, children }: { active: boolean; onClick: () =>
       {children}
     </button>
   );
-}
-
-/** 0:07, 1:34 — the counter on the microphone while it is open. */
-function formatSeconds(total: number): string {
-  const whole = Math.floor(total);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }

@@ -87,3 +87,14 @@ export const parsedRestaurantSchema = z.object({
 });
 
 export type ParsedRestaurant = z.infer<typeof parsedRestaurantSchema>;
+
+/**
+ * The same, for a place that does not exist yet: the name has to come out of
+ * the sentence too, because nobody typed it. A dictation whose name cannot be
+ * found is not turned into a place — see `/api/ai/parse-new-restaurant`.
+ */
+export const parsedNewRestaurantSchema = parsedRestaurantSchema.extend({
+  name: captureText,
+});
+
+export type ParsedNewRestaurant = z.infer<typeof parsedNewRestaurantSchema>;

@@ -13,6 +13,9 @@ import {
   type Restaurant,
 } from "@/lib/restaurants/group";
 import { whereLine } from "@/lib/restaurants/maps";
+import { looksLikeASentence, fieldsForCreate, summaryOf, type NewPlace } from "@/lib/restaurants/quick-add";
+import { useDictation } from "@/lib/audio/use-dictation";
+import { MicButton } from "@/components/ui/mic-button";
 
 export default function RestaurantsPage() {
   const { t } = useI18n();
@@ -24,6 +27,7 @@ export default function RestaurantsPage() {
   const [cuisine, setCuisine] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<{ id: string; summary: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -40,20 +44,64 @@ export default function RestaurantsPage() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    const name = newName.trim();
-    if (!name) return;
+    await create(newName);
+  }
+
+  /**
+   * One line in, one place out.
+   *
+   * A name is created as a name: instant, and it costs nothing. A sentence —
+   * dictated, or typed with commas in it — is split into the fields first, so
+   * the address, the zone and what to order are there from the start instead
+   * of waiting for someone to open the place and type them.
+   */
+  async function create(raw: string) {
+    const text = raw.trim();
+    if (!text || adding) return;
+
     setAdding(true);
+    setError(null);
+    setAdded(null);
     try {
+      let fields: NewPlace | { name: string } = { name: text };
+
+      if (looksLikeASentence(text)) {
+        const read = await fetch("/api/ai/parse-new-restaurant", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        if (!read.ok) { setError(t(apiErrorKey(await read.json()))); return; }
+
+        const parsed = fieldsForCreate(await read.json());
+        // No name heard: the sentence stays in the box so it can be fixed
+        // rather than becoming a place nobody recognises.
+        if (!parsed) { setNewName(text); setError(t("api_error.place_name_not_heard")); return; }
+        fields = parsed;
+      }
+
       const res = await fetch("/api/restaurants", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify(fields),
       });
       if (!res.ok) { setError(t(apiErrorKey(await res.json()))); return; }
+
+      const created = await res.json();
       setNewName("");
+      setAdded({ id: created.id, summary: summaryOf(created) });
       await load();
     } finally {
       setAdding(false);
     }
+  }
+
+  // Declared after `create`, because that is what the microphone feeds.
+  const mic = useDictation((heard) => create(heard));
+
+  /** The way back out of a place that was created from something misheard. */
+  async function undo(id: string) {
+    setAdded(null);
+    await fetch(`/api/restaurants/${id}`, { method: "DELETE" });
+    await load();
   }
 
   const filtered = applyFilters(restaurants, { status, cuisine, search });
@@ -65,14 +113,41 @@ export default function RestaurantsPage() {
       <h1 className="mb-1 text-title font-bold tracking-tight">{t("rest.title")}</h1>
       <p className="mb-5 text-sm text-zinc-500 dark:text-zinc-400">{t("rest.subtitle")}</p>
 
-      {/* Only the name. If adding a place is work, the list dies. */}
-      <form onSubmit={add} className="mb-4 flex gap-2">
+      {/* The microphone lives here, on the list, not one tap inside a place:
+          adding a restaurant has to be the cheapest thing in the app. Say it
+          all out loud, or type a name — both end in the same list. */}
+      <form onSubmit={add} className="mb-3 flex gap-2">
         <Input placeholder={t("rest.add_placeholder")} value={newName}
-          onChange={(e) => setNewName(e.target.value)} className="text-sm" />
-        <Button type="submit" size="icon" disabled={!newName.trim() || adding} className="shrink-0 h-11 w-11">
+          onChange={(e) => setNewName(e.target.value)} className="text-sm"
+          disabled={mic.busy} />
+        <MicButton mic={mic} size="lg" disabled={adding} />
+        <Button type="submit" size="icon" disabled={!newName.trim() || adding || mic.busy}
+          className="shrink-0 h-11 w-11">
           {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
         </Button>
       </form>
+
+      {mic.available && (
+        <p className="mb-4 text-xs text-zinc-400">{t("rest.add_dictate_hint")}</p>
+      )}
+
+      {mic.noteKey && (
+        <p className="mb-4 rounded-lg bg-surface-2 p-3 text-xs text-zinc-500 dark:text-zinc-400">
+          {t(mic.noteKey)}
+        </p>
+      )}
+
+      {added && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg bg-surface-2 p-3">
+          <span className="min-w-0 flex-1 truncate text-xs text-zinc-600 dark:text-zinc-300">
+            {added.summary}
+          </span>
+          <button type="button" onClick={() => undo(added.id)}
+            className="shrink-0 text-xs font-medium text-orange-600 hover:underline dark:text-orange-500">
+            {t("rest.undo")}
+          </button>
+        </div>
+      )}
 
       {error && (
         <p className="mb-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-400">{error}</p>

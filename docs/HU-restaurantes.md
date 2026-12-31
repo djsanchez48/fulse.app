@@ -429,3 +429,73 @@ Esa parte la estrena su teléfono.
 - No graba más de 90 segundos seguidos.
 - No manda el audio a ningún lado más que a DeepSeek, y no lo guarda: vive en memoria del
   teléfono hasta que vuelve el texto.
+
+---
+
+# Fase 1.7 — El micrófono afuera, donde se agrega (2026-12-31)
+
+**Estado: Implementado ✅**
+
+## Lo que dijo
+
+La Fase 1.6 puso el micrófono dentro de la ficha del restaurante, y eso seguía siendo trabajo:
+
+> "el micrófono lo pusiste dentro […] es muy difícil de llegar a él. Me toca darle clic y
+> después al micrófono"
+> "quiero poder poner muy fácilmente un restaurante y ahorita lo siento muy engorroso"
+> "en la caja de texto no está la dirección"
+
+Tenía razón en las tres. El micrófono estaba a dos toques de donde se agrega un lugar, y la
+dirección sólo se podía escribir entrando a la ficha — por eso la lista no le mostraba
+ninguna: **ningún lugar suyo tenía dirección guardada**. La línea de la dirección estaba
+desde la Fase 1.5 y funcionaba; lo que faltaba era que la dirección llegara alguna vez.
+
+## Lo que ahora hace
+
+En **la lista**, la fila de agregar es `[ campo ] [ 🎤 ] [ + ]`. El micrófono está ahí, a un
+toque, sin entrar a nada.
+
+- **Tocás el micrófono, decís todo de corrido** y el lugar queda creado con nombre, ciudad,
+  zona, cocina, qué pedir, precio, dirección, nota y hasta la calificación si la dijiste.
+- **Escribís un nombre y le das +**: queda creado como antes, al instante y sin costo.
+- **Escribís una frase** (con coma, o más larga que un nombre) y también se reparte en campos.
+  La regla que decide es `looksLikeASentence`, y existe para que escribir "Carmen" no cueste
+  una llamada paga.
+- Debajo aparece una línea con lo que quedó —"Carmen · El Poblado, Medellín · italiana"— y un
+  **Deshacer** que lo borra. Esa es la red: crear sin revisar sólo es aceptable si salirse es
+  igual de fácil.
+
+## La decisión que importa: qué pasa si no entiende el nombre
+
+Un lugar sin nombre no se crea. El prompt se lo dice explícitamente — *"un italiano en el
+Poblado" no se llama "Italiano"*— y si vuelve sin nombre, la frase se queda en la caja y la
+app dice "No alcancé a oír cómo se llama". Una lista con lugares que nadie reconoce es peor
+que una línea escrita a mano.
+
+Probado contra el modelo de verdad, tres frases:
+
+| Lo que se dijo | Lo que entendió |
+|---|---|
+| "Carmen, en el poblado, Medellín, comida italiana. Hay que pedir la pizza de burrata, ni muy caro ni muy barato." | name Carmen · Medellín · El Poblado · italiana · pizza de burrata · `$$` |
+| "Hay un italiano muy bueno por el Poblado que me recomendaron, tengo que ir." | **name null** → no crea nada |
+| "El Cielo, queda en la carrera 40 número 10 A 22 en Medellín, cocina de autor, fuimos el año pasado y le doy un nueve." | name El Cielo · dirección · visitado · 9 |
+
+## De paso
+
+- El micrófono es ahora un solo componente (`MicButton`) sobre un solo hook (`useDictation`),
+  usado por la lista y por la ficha. Antes de esto el de la ficha era código suelto dentro de
+  la página.
+- El hook arregla un agujero de la 1.6: cuando la grabación llegaba a los 90 segundos, se
+  detenía sola y **el audio se perdía** porque nadie lo mandaba a transcribir. Ahora el tope
+  pasa por el mismo camino que el botón.
+- La fila de uso en `AiGeneration` se escribe ahora **antes** de interpretar la respuesta. Si
+  el modelo contesta algo que no se puede leer, la llamada igual se pagó y el tope igual la
+  cuenta.
+
+## Lo que esta fase NO hace
+
+- No revisa antes de crear: crea y ofrece Deshacer. Para la importación de una lista entera
+  sí habrá pantalla de revisión, porque ahí son decenas de filas.
+- No agrega un campo de dirección a la fila de agregar: la dirección entra dictada o dentro
+  de la ficha. Un formulario de varios campos en la lista es justo lo que esta fase vino a
+  quitar.
